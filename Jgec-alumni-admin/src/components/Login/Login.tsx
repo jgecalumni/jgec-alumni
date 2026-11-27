@@ -133,7 +133,7 @@ const Login: React.FC = () => {
 						{/* Top Section: Header & Badges */}
 						<div className="relative z-10">
 							<div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-blue-200 mb-6">
-								<Sparkles className="w-3.5 h-3.5 text-amber-300" />
+								<Image src="/assets/college_logo.png" alt="College Logo" width={30} height={30} className="w-6 h-6 " />
 								<span>Jalpaiguri Govt. Engg. College • Estd. 1961</span>
 							</div>
 

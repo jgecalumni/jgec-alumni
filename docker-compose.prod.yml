@@ -4,7 +4,7 @@ services:
   frontend:
     image: ghcr.io/${GITHUB_REPOSITORY_LOWER}/jgec-frontend:latest
     ports:
-      - "4000:4000"
+      - "127.0.0.1:4000:4000"
     env_file:
       - .env
     restart: unless-stopped
@@ -13,18 +13,22 @@ services:
 
   backend:
     image: ghcr.io/${GITHUB_REPOSITORY_LOWER}/jgec-backend:latest
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file:
       - .env
     restart: unless-stopped
     volumes:
       - ./Jgec_Alumni_Backend/public:/app/public
+    depends_on:
+      - redis
 
   admin:
     image: ghcr.io/${GITHUB_REPOSITORY_LOWER}/jgec-admin:latest
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     env_file:
       - .env
     restart: unless-stopped
@@ -33,6 +37,6 @@ services:
 
   redis:
     image: redis:alpine
-    ports:
-      - "6379:6379"
+    # Do NOT expose Redis port 6379 to the public internet!
+    # Backend communicates with Redis internally within the Docker bridge network.
     restart: unless-stopped
