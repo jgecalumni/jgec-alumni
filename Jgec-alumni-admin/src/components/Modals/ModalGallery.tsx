@@ -1,10 +1,29 @@
-import { memo, useEffect, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
+import React, { memo, useEffect, useState, useCallback } from "react";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+} from "../ui/dialog";
 import { ErrorMessage, Form, Formik } from "formik";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
-import { Loader2, Trash2, UploadCloud, FolderOpen, SearchX } from "lucide-react";
+import {
+	Loader2,
+	Trash2,
+	UploadCloud,
+	FolderOpen,
+	SearchX,
+	Plus,
+	Eye,
+	X,
+	ChevronLeft,
+	ChevronRight,
+	Image as ImageIcon,
+	FolderPlus,
+	Edit3,
+} from "lucide-react";
 import {
 	useCreateCategoryMutation,
 	useDeleteImageMutation,
@@ -20,280 +39,126 @@ interface IProps {
 	open: boolean;
 	closed: () => void;
 	details?: any | null;
+	onUploadMore?: (categoryId: string) => void;
 }
 
 const validateSchema = Yup.object().shape({
-	name: Yup.string().required("Name is required"),
+	name: Yup.string()
+		.trim()
+		.min(2, "Album title must be at least 2 characters")
+		.max(80, "Album title cannot exceed 80 characters")
+		.required("Album title is required"),
 });
 
+/* =========================================================================
+   1. CREATE / EDIT ALBUM CATEGORY MODAL
+   ========================================================================= */
 export const ModalGalleryCategory: React.FC<IProps> = memo(
 	({ open, closed, details }) => {
-		const [createCategory, { isLoading, isError, error }] =
-			useCreateCategoryMutation({});
-		const [
-			upadateCategory,
-			{ isLoading: updateLoading, isError: isUpdateError, error: updateError },
-		] = useUpdateCategoryMutation();
-		useEffect(() => {
-			if (isError) {
-				toast.error((error as any)?.data.message || "Failed to add category");
-			}
-			if (isUpdateError) {
-				toast.error(
-					(updateError as any)?.data.message || "Failed to update category"
-				);
-			}
-		}, [isError, error, isUpdateError, updateError]);
+		const [createCategory, { isLoading: isCreating }] =
+			useCreateCategoryMutation();
+		const [updateCategory, { isLoading: isUpdating }] =
+			useUpdateCategoryMutation();
 
-		const handleSubmit = async (values: any) => {
-			console.log(values);
-
-			if (details) {
-				const res = await upadateCategory({
-					id: details.id,
-					values,
-				});
-				if (res.data?.success) {
-					closed();
-					toast.success(res.data.message);
-				}
-			} else {
-				const res = await createCategory(values);
-				if (res.data?.success) {
-					closed();
-					toast.success(res.data.message);
-				}
-			}
-		};
-
-		return (
-			<>
-				<Dialog
-					open={open}
-					onOpenChange={closed}>
-					<DialogContent className="sm:max-w-lg modal-scrollbar p-0 overflow-hidden border-border/50 shadow-2xl rounded-3xl bg-card/95 backdrop-blur-xl">
-						<DialogHeader className="bg-muted/30 px-6 py-6 border-b border-border/50 m-0 shrink-0 relative">
-							<div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
-							<DialogTitle className="text-2xl font-bold flex items-center gap-3 text-foreground">
-								<div className="bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 p-2.5 rounded-xl shadow-inner border border-indigo-200 dark:border-indigo-800">
-									<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-								</div>
-								{!details ? "Add New Category" : "Update Category"}
-							</DialogTitle>
-						</DialogHeader>
-						<div className="px-8 py-6 overflow-y-auto no-scrollbar">
-							<Formik
-								enableReinitialize={true}
-								initialValues={{
-									name: details?.name || "",
-								}}
-								validationSchema={validateSchema}
-								onSubmit={handleSubmit}>
-								{({ handleChange, values, setFieldValue }) => (
-									<Form className="space-y-6">
-										<div className="space-y-2">
-											<Label htmlFor="name" className="font-semibold text-foreground text-sm uppercase tracking-wide">Category Name</Label>
-											<Input
-												id="name"
-												name="name"
-												placeholder="e.g. Annual Sports Meet 2024"
-												className="text-base rounded-xl border-border/60 bg-muted/20 focus:bg-background transition-colors px-4 py-3 w-full shadow-inner focus:shadow-md"
-												onChange={handleChange}
-												value={values.name}
-											/>
-											<ErrorMessage
-												name="name"
-												component="div"
-												className="text-red-500 text-xs font-medium mt-1.5 ml-1"
-											/>
-										</div>
-
-										<div className="flex justify-end gap-3 items-center w-full pt-8 pb-2 mt-4">
-											<Button 
-												type="button" 
-												variant="outline" 
-												onClick={closed} 
-												className="rounded-xl font-medium px-6 py-2.5 h-auto hover:bg-muted/80 transition-colors"
-											>
-												Cancel
-											</Button>
-											<Button
-												type="submit"
-												className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl shadow-lg shadow-indigo-500/30 transition-all duration-300 hover:shadow-xl hover:shadow-indigo-500/40 hover:-translate-y-0.5 font-semibold px-8 py-2.5 h-auto flex items-center gap-2"
-												disabled={isLoading || updateLoading}
-											>
-												{isLoading || updateLoading ? (
-													<><Loader2 className="animate-spin" size={18} /> Saving...</>
-												) : (
-													<>{!details ? "Add Category" : "Save Changes"}</>
-												)}
-											</Button>
-										</div>
-									</Form>
-								)}
-							</Formik>
-						</div>
-					</DialogContent>
-				</Dialog>
-			</>
-		);
-	}
-);
-ModalGalleryCategory.displayName = "ModalGalleryCategory";
-
-export const ModalGalleryImageUpload: React.FC<IProps> = memo(
-	({ open, closed, details }) => {
-		const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-		const [uploadImage, { isLoading, isError, error }] =
-			useUploadImageMutation();
-
-		const handleFileChange = (
-			event: React.ChangeEvent<HTMLInputElement>,
-			setFieldValue: any
-		) => {
-			const files = event.target.files;
-			if (!files) return;
-
-			const imageArray: string[] = [];
-			const fileArray: File[] = [];
-
-			Array.from(files).forEach((file) => {
-				fileArray.push(file);
-				const reader = new FileReader();
-				reader.onload = (e) => {
-					if (e.target?.result) {
-						imageArray.push(e.target.result as string);
-						setImagePreviews([...imageArray]);
+		const handleSubmit = async (values: { name: string }) => {
+			try {
+				if (details?.id) {
+					const res = await updateCategory({
+						id: details.id,
+						values: { name: values.name.trim() },
+					}).unwrap();
+					if (res?.success) {
+						toast.success(res.message || "Album updated successfully");
+						closed();
 					}
-				};
-				reader.readAsDataURL(file);
-			});
-
-			setFieldValue("images", fileArray);
-		};
-
-		useEffect(() => {
-			if (isError) {
-				toast.error((error as any)?.data.message || "Failed to upload image");
-			}
-		}, [isError, error]);
-
-		const handleSubmit = async (values: any) => {
-			const formData = new FormData();			
-			values.images.forEach((file: any) => {
-				formData.append("images", file);
-			});
-			const res = await uploadImage({ id: details, formData });
-			if (res.data?.success) {
-				closed();
-				toast.success(res.data.message);
+				} else {
+					const res = await createCategory({
+						name: values.name.trim(),
+					}).unwrap();
+					if (res?.success) {
+						toast.success(res.message || "Album created successfully");
+						closed();
+					}
+				}
+			} catch (err: any) {
+				toast.error(err?.data?.message || err?.data?.error || "Action failed");
 			}
 		};
 
 		return (
-			<Dialog
-				open={open}
-				onOpenChange={closed}>
-				<DialogContent className="sm:max-w-2xl modal-scrollbar p-0 overflow-hidden border-border/50 shadow-2xl rounded-3xl bg-card/95 backdrop-blur-xl">
-					<DialogHeader className="bg-muted/30 px-6 py-6 border-b border-border/50 m-0 shrink-0 relative">
-						<div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
-						<DialogTitle className="text-2xl font-bold flex items-center gap-3 text-foreground">
-							<div className="bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 p-2.5 rounded-xl shadow-inner border border-emerald-200 dark:border-emerald-800">
-								<UploadCloud size={20} strokeWidth={2.5} />
+			<Dialog open={open} onOpenChange={closed}>
+				<DialogContent className="sm:max-w-md p-0 overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl bg-white dark:bg-slate-900">
+					<DialogHeader className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60">
+						<DialogTitle className="text-xl font-bold flex items-center gap-3 text-slate-900 dark:text-slate-100">
+							<div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
+								{details ? <Edit3 className="h-5 w-5" /> : <FolderPlus className="h-5 w-5" />}
 							</div>
-							Upload Photos
+							<div>
+								<span className="block">{details ? "Rename Album" : "Create New Album"}</span>
+								<p className="text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">
+									{details
+										? "Update the display title of this photo collection."
+										: "Organize campus events, reunions, and celebrations into albums."}
+								</p>
+							</div>
 						</DialogTitle>
 					</DialogHeader>
-					<div className="px-8 py-6">
+
+					<div className="px-6 py-5">
 						<Formik
-							enableReinitialize={true}
+							enableReinitialize
 							initialValues={{
-								images: details?.images || [],
+								name: details?.name || "",
 							}}
-							onSubmit={(values) => {
-								handleSubmit(values);
-							}}>
-							{({ handleChange, values, setFieldValue }) => (
-								<Form className="space-y-6">
-									<div className="space-y-3">
-										<Label htmlFor="images" className="font-semibold text-foreground text-sm uppercase tracking-wide">Select Photos</Label>
-										
-										<div className="relative group">
-											<div className="absolute inset-0 bg-emerald-500/5 rounded-2xl border-2 border-dashed border-emerald-200 dark:border-emerald-800/50 group-hover:bg-emerald-500/10 group-hover:border-emerald-400 dark:group-hover:border-emerald-600 transition-all pointer-events-none z-0"></div>
-											<div className="relative z-10 flex flex-col items-center justify-center py-10 px-6 text-center cursor-pointer">
-												<div className="p-4 bg-emerald-100 dark:bg-emerald-900/30 rounded-full mb-3 text-emerald-600 dark:text-emerald-400 shadow-sm group-hover:scale-110 transition-transform">
-													<UploadCloud size={32} />
-												</div>
-												<p className="text-base font-semibold text-foreground mb-1">Click to upload photos</p>
-												<p className="text-sm text-muted-foreground">or drag and drop multiple images here</p>
-												<p className="text-xs text-muted-foreground mt-2 font-medium bg-muted px-2 py-1 rounded-md">JPG, PNG, GIF up to 10MB</p>
-												<Input
-													name="images"
-													id="images"
-													type="file"
-													accept="image/*"
-													multiple
-													onChange={(e) => handleFileChange(e, setFieldValue)}
-													className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-												/>
-											</div>
-										</div>
-
-										{/* Image Previews */}
-										{imagePreviews.length > 0 && (
-											<div className="mt-6">
-												<Label className="font-semibold text-foreground text-sm uppercase tracking-wide mb-3 block">Previews ({imagePreviews.length})</Label>
-												<div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-3 max-h-[220px] overflow-y-auto no-scrollbar p-2 -mx-2">
-													{imagePreviews.map((src, index) => (
-														<div key={index} className="relative group aspect-square rounded-xl overflow-hidden shadow-sm border border-border">
-															<Image
-																src={src}
-																alt={`Thumbnail ${index + 1}`}
-																fill
-																className="object-cover group-hover:scale-110 transition-transform duration-500"
-															/>
-															<div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-																<Trash2 size={16} className="text-white drop-shadow-md cursor-pointer hover:text-red-400 transition-colors" onClick={() => {
-																	const newPreviews = [...imagePreviews];
-																	newPreviews.splice(index, 1);
-																	setImagePreviews(newPreviews);
-																	
-																	const newValues = [...values.images];
-																	newValues.splice(index, 1);
-																	setFieldValue("images", newValues);
-																}} />
-															</div>
-														</div>
-													))}
-												</div>
-											</div>
-										)}
-
+							validationSchema={validateSchema}
+							onSubmit={handleSubmit}
+						>
+							{({ handleChange, values }) => (
+								<Form className="space-y-5">
+									<div className="space-y-1.5">
+										<Label
+											htmlFor="name"
+											className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300"
+										>
+											Album Name
+										</Label>
+										<Input
+											id="name"
+											name="name"
+											autoFocus
+											placeholder="e.g. Diamond Jubilee Reunion 2024"
+											className="h-11 rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm shadow-sm"
+											onChange={handleChange}
+											value={values.name}
+										/>
 										<ErrorMessage
-											name="images"
+											name="name"
 											component="div"
-											className="text-red-500 text-xs font-medium mt-1.5 ml-1"
+											className="text-rose-500 text-xs font-medium pl-1 pt-0.5"
 										/>
 									</div>
-									
-									<div className="flex justify-end gap-3 items-center w-full pt-6 pb-2 border-t border-border/50 mt-4">
-										<Button 
-											type="button" 
-											variant="outline" 
-											onClick={closed} 
-											className="rounded-xl font-medium px-6 py-2.5 h-auto hover:bg-muted/80 transition-colors"
+
+									<div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+										<Button
+											type="button"
+											variant="outline"
+											onClick={closed}
+											className="rounded-xl px-4 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
 										>
 											Cancel
 										</Button>
 										<Button
 											type="submit"
-											className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white rounded-xl shadow-lg shadow-emerald-500/30 transition-all duration-300 hover:shadow-xl hover:shadow-emerald-500/40 hover:-translate-y-0.5 font-semibold px-8 py-2.5 h-auto flex items-center gap-2"
-											disabled={isLoading || values.images.length === 0}
+											disabled={isCreating || isUpdating}
+											className="rounded-xl px-5 text-xs font-semibold bg-primary hover:bg-primary/95 text-white shadow-sm flex items-center gap-2"
 										>
-											{isLoading ? (
-												<><Loader2 className="animate-spin" size={18} /> Uploading...</>
+											{isCreating || isUpdating ? (
+												<>
+													<Loader2 className="h-4 w-4 animate-spin" />
+													<span>Saving...</span>
+												</>
 											) : (
-												<>Upload {values.images.length > 0 ? values.images.length : ''} Photos</>
+												<span>{details ? "Save Changes" : "Create Album"}</span>
 											)}
 										</Button>
 									</div>
@@ -306,109 +171,513 @@ export const ModalGalleryImageUpload: React.FC<IProps> = memo(
 		);
 	}
 );
+ModalGalleryCategory.displayName = "ModalGalleryCategory";
 
-ModalGalleryImageUpload.displayName = "ModalGalleryImageUpload";
-
-export const ModalGalleryImageView: React.FC<IProps> = memo(
+/* =========================================================================
+   2. PHOTO UPLOADER MODAL (DRAG & DROP + MULTI-PREVIEW)
+   ========================================================================= */
+export const ModalGalleryImageUpload: React.FC<IProps> = memo(
 	({ open, closed, details }) => {
-		const [loadingId, setLoadingId] = useState<string | null>(null);
-		const { data, isLoading, isError, error, refetch } = useGetImageByIdQuery(details.id);
+		const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+		const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+		const [isDragging, setIsDragging] = useState(false);
+		const [uploadImage, { isLoading }] = useUploadImageMutation();
 
-		const [deleteImage, { error: deleteError, isError: isDeleteError }] = useDeleteImageMutation();
-
+		// Cleanup previews on close
 		useEffect(() => {
-			if (open) {
-				refetch();
+			if (!open) {
+				setImagePreviews([]);
+				setSelectedFiles([]);
 			}
-		}, [open, refetch]);
+		}, [open]);
 
-		useEffect(() => {
-			if (isError) {
-				toast.error((error as any)?.data.message || "Failed to fetch images");
-			}
-			if (isDeleteError) {
-				toast.error((deleteError as any)?.data.message || "Failed to delete image");
-			}
-		}, [isError, error, isDeleteError, deleteError]);
+		const processFiles = (files: FileList | File[]) => {
+			const validFiles: File[] = [];
+			const newPreviews: string[] = [];
 
-		const handleDelete = async (id: string) => {
-			setLoadingId(id); 
-			const res = await deleteImage(id);
-			setLoadingId(null); 
-			if (res?.data?.success) {
-				toast.success("Image deleted successfully");
-				refetch(); 
+			Array.from(files).forEach((file) => {
+				if (!file.type.startsWith("image/")) {
+					toast.error(`${file.name} is not an image file`);
+					return;
+				}
+				if (file.size > 12 * 1024 * 1024) {
+					toast.error(`${file.name} exceeds the 12MB limit`);
+					return;
+				}
+				validFiles.push(file);
+				const previewUrl = URL.createObjectURL(file);
+				newPreviews.push(previewUrl);
+			});
+
+			setSelectedFiles((prev) => [...prev, ...validFiles]);
+			setImagePreviews((prev) => [...prev, ...newPreviews]);
+		};
+
+		const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+			if (e.target.files && e.target.files.length > 0) {
+				processFiles(e.target.files);
+			}
+		};
+
+		const handleDragOver = (e: React.DragEvent) => {
+			e.preventDefault();
+			setIsDragging(true);
+		};
+
+		const handleDragLeave = (e: React.DragEvent) => {
+			e.preventDefault();
+			setIsDragging(false);
+		};
+
+		const handleDrop = (e: React.DragEvent) => {
+			e.preventDefault();
+			setIsDragging(false);
+			if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+				processFiles(e.dataTransfer.files);
+			}
+		};
+
+		const removeFile = (index: number) => {
+			URL.revokeObjectURL(imagePreviews[index]);
+			setImagePreviews((prev) => prev.filter((_, i) => i !== index));
+			setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+		};
+
+		const handleSubmit = async (e: React.FormEvent) => {
+			e.preventDefault();
+			if (selectedFiles.length === 0) {
+				toast.error("Please select at least one photo");
+				return;
+			}
+
+			const formData = new FormData();
+			selectedFiles.forEach((file) => {
+				formData.append("images", file);
+			});
+
+			try {
+				const res = await uploadImage({ id: details, formData }).unwrap();
+				if (res?.success) {
+					toast.success(res.message || `${selectedFiles.length} photo(s) uploaded!`);
+					closed();
+				}
+			} catch (err: any) {
+				toast.error(err?.data?.message || "Failed to upload photos");
 			}
 		};
 
 		return (
 			<Dialog open={open} onOpenChange={closed}>
-				<DialogContent className="sm:max-w-4xl w-full modal-scrollbar p-0 overflow-hidden border-border/50 shadow-2xl rounded-3xl bg-card/95 backdrop-blur-xl h-[85vh] flex flex-col">
-					<DialogHeader className="bg-muted/30 px-6 py-6 border-b border-border/50 m-0 shrink-0 relative">
-						<div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-indigo-500"></div>
-						<div className="flex items-center justify-between">
-							<DialogTitle className="text-2xl font-bold flex items-center gap-3 text-foreground">
-								<div className="bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 p-2.5 rounded-xl shadow-inner border border-blue-200 dark:border-blue-800">
-									<FolderOpen size={20} strokeWidth={2.5} />
-								</div>
-								Gallery: <span className="text-muted-foreground ml-1 font-medium">{details?.name}</span>
-							</DialogTitle>
-						</div>
-					</DialogHeader>
-					
-					<div className="flex-1 overflow-y-auto no-scrollbar p-8 bg-muted/5">
-						{isLoading ? (
-							<div className="flex h-full flex-col justify-center items-center w-full gap-4">
-								<Loader2 className="animate-spin text-blue-500" size={40} />
-								<p className="text-muted-foreground font-medium animate-pulse">Loading gallery images...</p>
+				<DialogContent className="sm:max-w-xl p-0 overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl bg-white dark:bg-slate-900">
+					<DialogHeader className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60">
+						<DialogTitle className="text-xl font-bold flex items-center gap-3 text-slate-900 dark:text-slate-100">
+							<div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+								<UploadCloud className="h-5 w-5" />
 							</div>
-						) : (
-							<div className="h-full">
-								{data?.data?.length === 0 ? (
-									<div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-										<div className="bg-muted/30 p-6 rounded-full mb-4 border border-dashed border-border">
-											<SearchX size={48} className="opacity-40" />
+							<div>
+								<span className="block">Upload Album Photos</span>
+								<p className="text-xs font-normal text-slate-500 dark:text-slate-400 mt-0.5">
+									Add high-resolution pictures to this album collection.
+								</p>
+							</div>
+						</DialogTitle>
+					</DialogHeader>
+
+					<form onSubmit={handleSubmit} className="p-6 space-y-5">
+						{/* Dropzone */}
+						<div
+							onDragOver={handleDragOver}
+							onDragLeave={handleDragLeave}
+							onDrop={handleDrop}
+							className={`relative border-2 border-dashed rounded-2xl p-8 text-center transition-all cursor-pointer flex flex-col items-center justify-center ${
+								isDragging
+									? "border-primary bg-primary/5 scale-[1.01]"
+									: "border-slate-200 dark:border-slate-800 hover:border-primary/50 hover:bg-slate-50/50 dark:hover:bg-slate-800/20"
+							}`}
+						>
+							<input
+								type="file"
+								id="album-file-input"
+								accept="image/*"
+								multiple
+								onChange={handleFileSelect}
+								className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+							/>
+							<div className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-3">
+								<UploadCloud className="h-6 w-6" />
+							</div>
+							<p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+								Click to select photos <span className="font-normal text-slate-500">or drag & drop</span>
+							</p>
+							<p className="text-xs text-slate-400 mt-1">
+								Supports JPG, PNG, WEBP, GIF up to 12MB each.
+							</p>
+						</div>
+
+						{/* Previews Grid */}
+						{imagePreviews.length > 0 && (
+							<div className="space-y-2">
+								<div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+									<span>Selected Photos ({imagePreviews.length})</span>
+									<button
+										type="button"
+										onClick={() => {
+											setImagePreviews([]);
+											setSelectedFiles([]);
+										}}
+										className="text-rose-500 hover:text-rose-600 font-normal"
+									>
+										Clear All
+									</button>
+								</div>
+								<div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5 max-h-56 overflow-y-auto p-1 border border-slate-100 dark:border-slate-800 rounded-xl bg-slate-50/50 dark:bg-slate-950/50">
+									{imagePreviews.map((src, index) => (
+										<div
+											key={index}
+											className="relative aspect-square rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 group shadow-xs"
+										>
+											<img
+												src={src}
+												alt={`Preview ${index + 1}`}
+												className="w-full h-full object-cover"
+											/>
+											<button
+												type="button"
+												title="Remove photo"
+												onClick={() => removeFile(index)}
+												className="absolute top-1 right-1 h-5 w-5 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+											>
+												<X className="h-3 w-3" />
+											</button>
 										</div>
-										<p className="text-xl font-bold text-foreground mb-1">No images found</p>
-										<p className="text-sm">This gallery is currently empty. Upload some photos to get started!</p>
-									</div>
-								) : (
-									<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 auto-rows-max">
-										{data?.data.map((image: any) => (
-											<div key={image.id} className="relative group rounded-xl overflow-hidden shadow-sm hover:shadow-md border border-border/50 aspect-square bg-muted/20">
-												<Image
-													src={image.image}
-													alt="Gallery Image"
-													fill
-													sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 20vw"
-													className="object-cover group-hover:scale-105 transition-transform duration-500 ease-in-out"
-												/>
-												<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3">
-													<button
-														className="self-end bg-red-500 hover:bg-red-600 text-white p-2 rounded-lg shadow-lg transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-														onClick={() => handleDelete(image.id)}
-														disabled={loadingId === image.id}
-														title="Delete Image"
-													>
-														{loadingId === image.id ? (
-															<Loader2 size={16} className="animate-spin" />
-														) : (
-															<Trash2 size={16} />
-														)}
-													</button>
-												</div>
-											</div>
-										))}
-									</div>
-								)}
+									))}
+								</div>
 							</div>
 						)}
-					</div>
+
+						<div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+							<Button
+								type="button"
+								variant="outline"
+								onClick={closed}
+								className="rounded-xl px-4 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+							>
+								Cancel
+							</Button>
+							<Button
+								type="submit"
+								disabled={isLoading || selectedFiles.length === 0}
+								className="rounded-xl px-5 text-xs font-semibold bg-primary hover:bg-primary/95 text-white shadow-sm flex items-center gap-2 disabled:opacity-50"
+							>
+								{isLoading ? (
+									<>
+										<Loader2 className="h-4 w-4 animate-spin" />
+										<span>Uploading {selectedFiles.length} photo(s)...</span>
+									</>
+								) : (
+									<>
+										<UploadCloud className="h-4 w-4" />
+										<span>
+											Upload {selectedFiles.length > 0 ? `(${selectedFiles.length})` : "Photos"}
+										</span>
+									</>
+								)}
+							</Button>
+						</div>
+					</form>
 				</DialogContent>
 			</Dialog>
 		);
 	}
 );
+ModalGalleryImageUpload.displayName = "ModalGalleryImageUpload";
 
+/* =========================================================================
+   3. ALBUM PHOTO GALLERY VIEWER & LIGHTBOX (MANAGE + EXPAND)
+   ========================================================================= */
+export const ModalGalleryImageView: React.FC<IProps> = memo(
+	({ open, closed, details, onUploadMore }) => {
+		const [loadingId, setLoadingId] = useState<string | null>(null);
+		const [activeLightboxIndex, setActiveLightboxIndex] = useState<number | null>(null);
 
+		const { data, isLoading, refetch } = useGetImageByIdQuery(details?.id, {
+			skip: !open || !details?.id,
+		});
+
+		const [deleteImage] = useDeleteImageMutation();
+
+		useEffect(() => {
+			if (open && details?.id) {
+				refetch();
+			}
+		}, [open, details?.id, refetch]);
+
+		const images = data?.data || [];
+
+		const handleDelete = async (id: string, e: React.MouseEvent) => {
+			e.stopPropagation();
+			if (!window.confirm("Are you sure you want to delete this photo from the album?")) {
+				return;
+			}
+			setLoadingId(id);
+			try {
+				const res = await deleteImage(id).unwrap();
+				if (res?.success) {
+					toast.success("Photo deleted successfully");
+					refetch();
+					if (activeLightboxIndex !== null) {
+						setActiveLightboxIndex(null);
+					}
+				}
+			} catch (err: any) {
+				toast.error(err?.data?.message || "Failed to delete photo");
+			} finally {
+				setLoadingId(null);
+			}
+		};
+
+		// Lightbox keyboard navigation
+		const handleKeyDown = useCallback(
+			(e: KeyboardEvent) => {
+				if (activeLightboxIndex === null) return;
+				if (e.key === "Escape") {
+					setActiveLightboxIndex(null);
+				} else if (e.key === "ArrowLeft") {
+					setActiveLightboxIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : images.length - 1));
+				} else if (e.key === "ArrowRight") {
+					setActiveLightboxIndex((prev) => (prev !== null && prev < images.length - 1 ? prev + 1 : 0));
+				}
+			},
+			[activeLightboxIndex, images.length]
+		);
+
+		useEffect(() => {
+			window.addEventListener("keydown", handleKeyDown);
+			return () => window.removeEventListener("keydown", handleKeyDown);
+		}, [handleKeyDown]);
+
+		return (
+			<>
+				<Dialog open={open} onOpenChange={closed}>
+					<DialogContent className="sm:max-w-5xl w-full p-0 overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl bg-white dark:bg-slate-900 h-[88vh] flex flex-col">
+						{/* Header */}
+						<DialogHeader className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 shrink-0 flex flex-row items-center justify-between gap-4">
+							<div className="flex items-center gap-3 min-w-0">
+								<div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0">
+									<FolderOpen className="h-5 w-5" />
+								</div>
+								<div className="min-w-0">
+									<DialogTitle className="text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
+										{details?.name}
+									</DialogTitle>
+									<p className="text-xs text-slate-500 dark:text-slate-400">
+										{images.length} {images.length === 1 ? "Photo" : "Photos"} in collection
+									</p>
+								</div>
+							</div>
+
+							<div className="flex items-center gap-2 pr-6">
+								{onUploadMore && (
+									<Button
+										type="button"
+										onClick={() => {
+											closed();
+											onUploadMore(details?.id);
+										}}
+										className="rounded-xl px-3.5 py-1.5 h-auto text-xs font-semibold bg-primary hover:bg-primary/95 text-white shadow-sm flex items-center gap-1.5"
+									>
+										<Plus className="h-3.5 w-3.5" />
+										<span>Add Photos</span>
+									</Button>
+								)}
+							</div>
+						</DialogHeader>
+
+						{/* Photo Grid Body */}
+						<div className="flex-1 overflow-y-auto p-6 bg-slate-50/30 dark:bg-slate-950/30">
+							{isLoading ? (
+								<div className="flex h-full flex-col justify-center items-center gap-3 text-slate-400">
+									<Loader2 className="h-8 w-8 animate-spin text-primary" />
+									<p className="text-xs font-medium">Loading album photos...</p>
+								</div>
+							) : images.length === 0 ? (
+								<div className="flex h-full flex-col items-center justify-center text-center p-8">
+									<div className="h-16 w-16 rounded-2xl bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center text-slate-400 mb-3 border border-dashed border-slate-300 dark:border-slate-700">
+										<SearchX className="h-8 w-8 opacity-60" />
+									</div>
+									<h4 className="text-base font-bold text-slate-900 dark:text-slate-100">
+										This album is empty
+									</h4>
+									<p className="text-xs text-slate-500 max-w-sm mt-1 mb-4">
+										There are no photos uploaded to &ldquo;{details?.name}&rdquo; yet. Add memories from this event!
+									</p>
+									{onUploadMore && (
+										<Button
+											onClick={() => {
+												closed();
+												onUploadMore(details?.id);
+											}}
+											className="rounded-xl px-4 py-2 text-xs font-semibold bg-primary text-white shadow-sm flex items-center gap-2"
+										>
+											<UploadCloud className="h-4 w-4" />
+											<span>Upload First Photos</span>
+										</Button>
+									)}
+								</div>
+							) : (
+								<div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
+									{images.map((item: any, idx: number) => {
+										const isDeleting = loadingId === item.id;
+										return (
+											<div
+												key={item.id}
+												onClick={() => setActiveLightboxIndex(idx)}
+												className="group relative aspect-square rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shadow-xs hover:shadow-md transition-all cursor-pointer"
+											>
+												<Image
+													src={item.image}
+													alt={`Photo ${idx + 1}`}
+													fill
+													sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 20vw"
+													className="object-cover group-hover:scale-105 transition-transform duration-300"
+												/>
+
+												{/* Hover Overlay */}
+												<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-2.5">
+													<div className="flex justify-end">
+														<span className="text-[10px] font-bold text-white/90 bg-black/40 backdrop-blur-xs px-2 py-0.5 rounded-full">
+															#{idx + 1}
+														</span>
+													</div>
+
+													<div className="flex items-center justify-between">
+														<button
+															type="button"
+															title="Preview full photo"
+															className="h-8 w-8 rounded-lg bg-white/20 hover:bg-white/40 text-white flex items-center justify-center backdrop-blur-xs transition-colors"
+														>
+															<Eye className="h-4 w-4" />
+														</button>
+														<button
+															type="button"
+															title="Delete photo"
+															disabled={isDeleting}
+															onClick={(e) => handleDelete(item.id, e)}
+															className="h-8 w-8 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white flex items-center justify-center backdrop-blur-xs transition-colors shadow-sm disabled:opacity-50"
+														>
+															{isDeleting ? (
+																<Loader2 className="h-4 w-4 animate-spin" />
+															) : (
+																<Trash2 className="h-4 w-4" />
+															)}
+														</button>
+													</div>
+												</div>
+											</div>
+										);
+									})}
+								</div>
+							)}
+						</div>
+					</DialogContent>
+				</Dialog>
+
+				{/* =========================================================================
+				    LIGHTBOX MODAL (EXPANDED PHOTO VIEW WITH NAV)
+				   ========================================================================= */}
+				{activeLightboxIndex !== null && images[activeLightboxIndex] && (
+					<div
+						className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6"
+						onClick={() => setActiveLightboxIndex(null)}
+					>
+						{/* Top Bar */}
+						<div
+							className="flex items-center justify-between text-white z-10"
+							onClick={(e) => e.stopPropagation()}
+						>
+							<div className="flex items-center gap-2 text-sm font-medium">
+								<ImageIcon className="h-4 w-4 text-primary" />
+								<span>
+									Photo {activeLightboxIndex + 1} of {images.length}
+								</span>
+							</div>
+
+							<div className="flex items-center gap-3">
+								<button
+									type="button"
+									title="Delete this photo"
+									onClick={(e) => handleDelete(images[activeLightboxIndex].id, e)}
+									className="px-3 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+								>
+									<Trash2 className="h-3.5 w-3.5" />
+									<span>Delete</span>
+								</button>
+								<button
+									type="button"
+									title="Close lightbox (Esc)"
+									onClick={() => setActiveLightboxIndex(null)}
+									className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+								>
+									<X className="h-5 w-5" />
+								</button>
+							</div>
+						</div>
+
+						{/* Center Image with Next/Prev Controls */}
+						<div
+							className="relative flex-1 flex items-center justify-center my-4 overflow-hidden"
+							onClick={(e) => e.stopPropagation()}
+						>
+							{images.length > 1 && (
+								<button
+									type="button"
+									title="Previous photo (Arrow Left)"
+									onClick={() =>
+										setActiveLightboxIndex((prev) =>
+											prev !== null && prev > 0 ? prev - 1 : images.length - 1
+										)
+									}
+									className="absolute left-2 sm:left-4 z-20 h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-xs transition-colors border border-white/10"
+								>
+									<ChevronLeft className="h-6 w-6" />
+								</button>
+							)}
+
+							<div className="relative max-w-4xl max-h-[75vh] w-full h-full flex items-center justify-center">
+								<img
+									src={images[activeLightboxIndex].image}
+									alt={`Gallery item ${activeLightboxIndex + 1}`}
+									className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-2xl"
+								/>
+							</div>
+
+							{images.length > 1 && (
+								<button
+									type="button"
+									title="Next photo (Arrow Right)"
+									onClick={() =>
+										setActiveLightboxIndex((prev) =>
+											prev !== null && prev < images.length - 1 ? prev + 1 : 0
+										)
+									}
+									className="absolute right-2 sm:right-4 z-20 h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-black/50 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-xs transition-colors border border-white/10"
+								>
+									<ChevronRight className="h-6 w-6" />
+								</button>
+							)}
+						</div>
+
+						{/* Bottom Caption / Thumbnail Strip */}
+						<div
+							className="text-center text-xs text-white/60 z-10"
+							onClick={(e) => e.stopPropagation()}
+						>
+							Use Left/Right arrow keys to navigate, Esc to close
+						</div>
+					</div>
+				)}
+			</>
+		);
+	}
+);
 ModalGalleryImageView.displayName = "ModalGalleryImageView";

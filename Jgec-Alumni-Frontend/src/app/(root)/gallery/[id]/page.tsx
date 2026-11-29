@@ -1,10 +1,28 @@
 "use client";
-import Loading from "@/app/Loader";
-import { useGetCategoryByIdQuery } from "@/store/feature/gallery-feature";
+
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
-import React, { useState, useEffect, useCallback } from "react";
-import { X, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import Link from "next/link";
+import {
+	X,
+	ChevronLeft,
+	ChevronRight,
+	Download,
+	ArrowLeft,
+	Images,
+	Maximize2,
+	Sparkles,
+	Grid3X3,
+	LayoutGrid,
+	Share2,
+	Check,
+	Camera,
+	SlidersHorizontal,
+} from "lucide-react";
 import { motion, AnimatePresence, Variants } from "framer-motion";
+import { useGetCategoryByIdQuery } from "@/store/feature/gallery-feature";
+import Loading from "@/app/Loader";
+import toast from "react-hot-toast";
 
 interface EventParams {
 	params: Promise<{ id: string }>;
@@ -12,30 +30,38 @@ interface EventParams {
 
 const Page = ({ params }: EventParams) => {
 	const { id } = React.use(params);
-	const { data, isLoading, isError, error } = useGetCategoryByIdQuery(id);
-	
+	const { data, isLoading } = useGetCategoryByIdQuery(id);
+
 	// Lightbox state
 	const [selectedIndex, setSelectedIndex] = useState<number>(-1);
+	const [gridLayout, setGridLayout] = useState<"masonry" | "grid">("grid");
+	const [copied, setCopied] = useState(false);
 
-	// Handle Keyboard Navigation
-	const handleKeyDown = useCallback((e: KeyboardEvent) => {
-		if (selectedIndex === -1) return;
-		
-		const imagesLength = data?.data?.images?.length || 0;
-		if (e.key === "Escape") setSelectedIndex(-1);
-		if (e.key === "ArrowRight") setSelectedIndex((prev) => (prev + 1) % imagesLength);
-		if (e.key === "ArrowLeft") setSelectedIndex((prev) => (prev - 1 + imagesLength) % imagesLength);
-	}, [selectedIndex, data]);
+	const images = useMemo(() => data?.data?.images || [], [data]);
+	const albumName = data?.data?.name || "Album";
+
+	// Handle Keyboard Navigation for Lightbox
+	const handleKeyDown = useCallback(
+		(e: KeyboardEvent) => {
+			if (selectedIndex === -1) return;
+
+			if (e.key === "Escape") setSelectedIndex(-1);
+			if (e.key === "ArrowRight")
+				setSelectedIndex((prev) => (prev + 1) % images.length);
+			if (e.key === "ArrowLeft")
+				setSelectedIndex((prev) => (prev - 1 + images.length) % images.length);
+		},
+		[selectedIndex, images.length]
+	);
 
 	useEffect(() => {
 		window.addEventListener("keydown", handleKeyDown);
-		// Prevent body scroll when modal is open
 		if (selectedIndex !== -1) {
 			document.body.style.overflow = "hidden";
 		} else {
 			document.body.style.overflow = "auto";
 		}
-		
+
 		return () => {
 			window.removeEventListener("keydown", handleKeyDown);
 			document.body.style.overflow = "auto";
@@ -46,20 +72,32 @@ const Page = ({ params }: EventParams) => {
 		return <Loading />;
 	}
 
-	const images = data?.data?.images || [];
-	
-	const handleDownload = async (url: string, filename: string) => {
+	const handleDownload = async (url: string, filename: string, e?: React.MouseEvent) => {
+		if (e) e.stopPropagation();
 		try {
+			toast.loading("Starting download...", { id: "dl", duration: 1500 });
 			const response = await fetch(url);
 			const blob = await response.blob();
 			const link = document.createElement("a");
 			link.href = URL.createObjectURL(blob);
-			link.download = filename || "gallery_image.jpg";
+			link.download = filename || "jgec_memory.jpg";
 			document.body.appendChild(link);
 			link.click();
 			document.body.removeChild(link);
+			URL.revokeObjectURL(link.href);
+			toast.success("Photo downloaded!", { id: "dl" });
 		} catch (error) {
+			toast.error("Download failed", { id: "dl" });
 			console.error("Download failed:", error);
+		}
+	};
+
+	const handleShare = () => {
+		if (navigator.clipboard) {
+			navigator.clipboard.writeText(window.location.href);
+			setCopied(true);
+			toast.success("Album link copied to clipboard!");
+			setTimeout(() => setCopied(false), 2500);
 		}
 	};
 
@@ -78,177 +116,333 @@ const Page = ({ params }: EventParams) => {
 		hidden: { opacity: 0 },
 		show: {
 			opacity: 1,
-			transition: { staggerChildren: 0.1 }
-		}
+			transition: { staggerChildren: 0.05 },
+		},
 	};
 	const itemVariants: Variants = {
-		hidden: { opacity: 0, y: 20 },
-		show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 24 } }
+		hidden: { opacity: 0, y: 15 },
+		show: { opacity: 1, y: 0, transition: { duration: 0.35 } },
 	};
 
 	return (
-		<div className="bg-[#edf1f4] min-h-screen pb-24">
-			<motion.div 
-				initial={{ opacity: 0 }}
-				animate={{ opacity: 1 }}
-				transition={{ duration: 0.6 }}
-				className="lg:mt-[5.5em] mt-[5em] h-[40vh] lg:h-[45vh] overflow-hidden relative"
-			>
-				<Image
-					layout="fill"
-					objectFit="cover"
-					src={images[0]?.image || "/assets/placeholder.jpg"}
-					alt="Album Banner"
-					className="object-cover"
-				/>
-				{/* Sleek Gradient Overlay */}
-				<div className="absolute inset-0 bg-gradient-to-r from-neutral-900/95 via-neutral-900/60 to-transparent"></div>
-				
-				<div className="absolute inset-0 flex flex-col justify-center px-6 lg:px-20 max-w-6xl mx-auto w-full">
-					<motion.h1 
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ delay: 0.2, duration: 0.5 }}
-						className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white tracking-tight mb-4 drop-shadow-md"
-					>
-						<span className="text-[#c4eb80]">{data?.data?.name || "Album"}</span>
-					</motion.h1>
-					<motion.p 
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ delay: 0.3, duration: 0.5 }}
-						className="text-base lg:text-xl text-neutral-200 font-medium max-w-xl drop-shadow-sm leading-relaxed"
-					>
-						Explore all the incredible moments from this event.
-					</motion.p>
-				</div>
-			</motion.div>
+		<div className="bg-[#f8fafc] min-h-screen pb-24 text-slate-800">
+			{/* =========================================================================
+			    1. HERO BANNER & BREADCRUMB (Kept exactly as previous screenshot)
+			   ========================================================================= */}
+			<section className="relative lg:mt-[5.5em] mt-[5em] bg-gradient-to-br from-slate-950 via-[#131c31] to-[#0f172a] text-white overflow-hidden py-12 lg:py-16 px-6 lg:px-12 border-b border-slate-800/80">
+				{/* Ambient Glows */}
+				<div className="absolute top-0 right-1/4 w-96 h-96 bg-[#516bb7]/15 rounded-full blur-3xl pointer-events-none" />
+				<div className="absolute bottom-0 left-10 w-80 h-80 bg-[#c4eb80]/10 rounded-full blur-3xl pointer-events-none" />
 
-			{images.length === 0 ? (
-				<div className="text-center h-[40vh] flex flex-col justify-center items-center text-2xl">
-					<div className="font-bold text-neutral-800">No images found</div>
-					<p className="text-neutral-500 font-medium text-lg mt-2">This album is currently empty.</p>
-				</div>
-			) : (
-				<motion.div 
-					variants={containerVariants}
-					initial="hidden"
-					animate="show"
-					className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 columns-2 sm:columns-2 md:columns-3 xl:columns-4 gap-4 sm:gap-6 space-y-4 sm:space-y-6"
-				>
-					{images.map((item: any, idx: number) => (
-						<motion.div
-							variants={itemVariants}
-							onClick={() => setSelectedIndex(idx)}
-							key={item.id}
-							className="group relative cursor-pointer overflow-hidden rounded-xl sm:rounded-[1.5rem] shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 break-inside-avoid border-4 border-white bg-neutral-200">
-							<img
-								loading="lazy"
-								src={item.image}
-								alt={`Gallery Image ${idx + 1}`}
-								className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-[1.03] block"
-							/>
-							{/* Hover Overlay */}
-							<div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
-								<div className="opacity-0 group-hover:opacity-100 bg-white/30 backdrop-blur-md p-3 rounded-full text-white transition-opacity duration-300 transform scale-90 group-hover:scale-100">
-									<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-								</div>
+				<div className="relative max-w-7xl mx-auto flex flex-col justify-between">
+					{/* Breadcrumb */}
+					<div className="mb-4">
+						<Link
+							href="/gallery"
+							className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-xs font-semibold text-white transition-all hover:-translate-x-1 shadow-xs"
+						>
+							<ArrowLeft className="w-3.5 h-3.5 text-[#c4eb80]" />
+							<span>Back to All Albums</span>
+						</Link>
+					</div>
+
+					{/* Title Row */}
+					<div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+						<div>
+							<h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight drop-shadow-md">
+								{albumName}
+							</h1>
+							<div className="flex items-center gap-2 mt-2.5 text-xs sm:text-sm text-slate-300 font-medium">
+								<Sparkles className="w-4 h-4 text-[#c4eb80]" />
+								<span>Archived Alumni Collection</span>
+								<span className="text-slate-500">•</span>
+								<span>JGEC Alma Mater</span>
 							</div>
-						</motion.div>
-					))}
-				</motion.div>
-			)}
+						</div>
 
-			{/* Lightbox Modal */}
+						{/* Action Chips */}
+						<div className="flex items-center gap-3">
+							<button
+								onClick={handleShare}
+								className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white text-xs font-semibold transition-all shadow-xs"
+								title="Share Album Link"
+							>
+								{copied ? <Check className="w-4 h-4 text-[#c4eb80]" /> : <Share2 className="w-4 h-4" />}
+								<span>{copied ? "Link Copied" : "Share"}</span>
+							</button>
+
+							<div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-white text-xs sm:text-sm font-semibold shadow-xs">
+								<Images className="w-4 h-4 text-[#c4eb80]" />
+								<span>
+									{images.length} {images.length === 1 ? "Photo" : "Photos"}
+								</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			{/* =========================================================================
+			    2. REDESIGNED ALBUM PHOTO GALLERY SECTION
+			   ========================================================================= */}
+			<main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+				{/* Gallery View Controls Bar */}
+				<div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 pb-4 border-b border-slate-200">
+					<div className="flex items-center gap-2 text-xs sm:text-sm text-slate-600 font-medium">
+						<Camera className="w-4 h-4 text-primary" />
+						<span>
+							Showing <strong>{images.length}</strong> high-resolution photos
+						</span>
+					</div>
+
+					{/* Layout Switcher */}
+					<div className="flex items-center gap-2">
+						<span className="text-xs text-slate-400 font-medium mr-1 hidden sm:inline">
+							Layout:
+						</span>
+						<button
+							onClick={() => setGridLayout("grid")}
+							className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+								gridLayout === "grid"
+									? "bg-slate-900 text-white shadow-xs"
+									: "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+							}`}
+							title="Uniform Grid"
+						>
+							<Grid3X3 className="w-3.5 h-3.5" />
+							<span>Standard</span>
+						</button>
+						<button
+							onClick={() => setGridLayout("masonry")}
+							className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+								gridLayout === "masonry"
+									? "bg-slate-900 text-white shadow-xs"
+									: "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+							}`}
+							title="Masonry Layout"
+						>
+							<LayoutGrid className="w-3.5 h-3.5" />
+							<span>Masonry</span>
+						</button>
+					</div>
+				</div>
+
+				{/* Empty State */}
+				{images.length === 0 ? (
+					<div className="text-center py-24 flex flex-col justify-center items-center bg-white rounded-3xl border border-slate-200 p-8 shadow-xs">
+						<div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4 border border-blue-100">
+							<Images className="w-8 h-8" />
+						</div>
+						<h3 className="text-xl font-bold text-slate-900 mb-1">No Photos in this Album</h3>
+						<p className="text-sm text-slate-500 max-w-sm mb-6">
+							Photos for this event haven&apos;t been published yet. Check back soon!
+						</p>
+						<Link
+							href="/gallery"
+							className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors shadow-sm"
+						>
+							Explore Other Albums
+						</Link>
+					</div>
+				) : (
+					/* Modern Redesigned Photo Showcase */
+					<motion.div
+						variants={containerVariants}
+						initial="hidden"
+						animate="show"
+						key={gridLayout}
+						className={
+							gridLayout === "grid"
+								? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-6"
+								: "columns-1 sm:columns-2 md:columns-3 lg:columns-3 gap-6 space-y-6"
+						}
+					>
+						{images.map((item: any, idx: number) => (
+							<motion.div
+								key={item.id}
+								variants={itemVariants}
+								onClick={() => setSelectedIndex(idx)}
+								className={`group relative cursor-pointer overflow-hidden rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-400 ${
+									gridLayout === "masonry" ? "break-inside-avoid block" : "aspect-[4/3] flex flex-col"
+								}`}
+							>
+								{/* Image with zoom effect */}
+								<div className="relative w-full h-full overflow-hidden bg-slate-100">
+									<img
+										loading="lazy"
+										src={item.image}
+										alt={`${albumName} Photo ${idx + 1}`}
+										className={`w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 block ${
+											gridLayout === "grid" ? "h-full" : "h-auto"
+										}`}
+									/>
+								</div>
+
+								{/* Top Right Index Pill */}
+								<div className="absolute top-3 right-3 z-10">
+									<span className="text-[11px] font-bold text-white bg-slate-950/65 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10 shadow-xs">
+										#{idx + 1}
+									</span>
+								</div>
+
+								{/* Modern Glassmorphic Hover Overlay */}
+								<div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 z-20">
+									<div className="flex items-center justify-between text-white">
+										<div className="flex items-center gap-1.5 text-xs font-semibold text-white drop-shadow-sm">
+											<Maximize2 className="w-3.5 h-3.5 text-[#c4eb80]" />
+											<span>Click to Expand</span>
+										</div>
+
+										<div className="flex items-center gap-2">
+											<button
+												onClick={(e) =>
+													handleDownload(
+														item.image,
+														`jgec_${albumName.replace(/\s+/g, "_").toLowerCase()}_${idx + 1}.jpg`,
+														e
+													)
+												}
+												className="p-2 rounded-xl bg-white/20 hover:bg-[#c4eb80] hover:text-slate-950 text-white backdrop-blur-md transition-all shadow-md"
+												title="Download Photo"
+											>
+												<Download className="w-4 h-4" />
+											</button>
+										</div>
+									</div>
+								</div>
+							</motion.div>
+						))}
+					</motion.div>
+				)}
+			</main>
+
+			{/* =========================================================================
+			    3. ENHANCED HIGH-RES LIGHTBOX WITH FILMSTRIP
+			   ========================================================================= */}
 			<AnimatePresence>
 				{selectedIndex !== -1 && (
-					<motion.div 
+					<motion.div
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
 						transition={{ duration: 0.2 }}
-						className="fixed inset-0 z-[9999] bg-[#0f172a]/95 backdrop-blur-md flex items-center justify-center"
+						className="fixed inset-0 z-[9999] bg-slate-950/95 backdrop-blur-xl flex flex-col justify-between"
 						onClick={() => setSelectedIndex(-1)}
 					>
-						{/* Top bar */}
-						<div className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-[10000] bg-gradient-to-b from-[#0f172a] to-transparent">
-							<div className="font-bold bg-[#c4eb80]/20 text-[#c4eb80] border border-[#c4eb80]/30 px-5 py-2 rounded-full text-sm tracking-widest shadow-lg backdrop-blur-sm">
-								{selectedIndex + 1} / {images.length}
+						{/* Top Header Bar */}
+						<div
+							className="p-4 sm:p-6 flex justify-between items-center z-[10000] bg-gradient-to-b from-slate-950 to-transparent"
+							onClick={(e) => e.stopPropagation()}
+						>
+							<div className="flex items-center gap-3">
+								<span className="font-bold text-white text-sm sm:text-base hidden sm:inline">
+									{albumName}
+								</span>
+								<div className="font-semibold text-white/90 bg-white/10 border border-white/15 px-3.5 py-1.5 rounded-full text-xs tracking-wider shadow-lg backdrop-blur-md">
+									Photo <strong className="text-[#c4eb80]">{selectedIndex + 1}</strong> of {images.length}
+								</div>
 							</div>
-							<div className="flex gap-4">
-								<button 
+
+							<div className="flex items-center gap-2.5">
+								<button
 									onClick={(e) => {
 										e.stopPropagation();
-										handleDownload(images[selectedIndex].image, `jgec_gallery_${selectedIndex + 1}.jpg`);
+										handleDownload(
+											images[selectedIndex].image,
+											`jgec_${albumName.replace(/\s+/g, "_").toLowerCase()}_${selectedIndex + 1}.jpg`
+										);
 									}}
-									className="text-white hover:text-white transition-all p-3 bg-sky-500/40 hover:bg-sky-500 border border-sky-400/50 rounded-full shadow-lg backdrop-blur-sm hover:scale-105"
-									title="Download Image"
+									className="text-white p-2.5 rounded-full bg-white/10 hover:bg-[#c4eb80] hover:text-slate-950 border border-white/15 shadow-lg backdrop-blur-md transition-all hover:scale-105"
+									title="Download High-Res Photo"
 								>
-									<Download size={22} strokeWidth={2.5} />
+									<Download className="w-5 h-5" />
 								</button>
-								<button 
+								<button
 									onClick={(e) => {
 										e.stopPropagation();
 										setSelectedIndex(-1);
 									}}
-									className="text-white hover:text-white transition-all p-3 bg-red-500/40 hover:bg-red-500 border border-red-400/50 rounded-full shadow-lg backdrop-blur-sm hover:scale-105"
+									className="text-white p-2.5 rounded-full bg-white/10 hover:bg-rose-600 border border-white/15 shadow-lg backdrop-blur-md transition-all hover:scale-105"
 									title="Close (Esc)"
 								>
-									<X size={22} strokeWidth={2.5} />
+									<X className="w-5 h-5" />
 								</button>
 							</div>
 						</div>
 
-						{/* Image Container */}
-						<div className="relative w-full h-full flex flex-col items-center justify-center pt-20 pb-20 px-4 md:px-16 lg:px-24">
-							{/* Main Image */}
+						{/* Center Image Container */}
+						<div
+							className="relative flex-1 flex items-center justify-center p-4 sm:p-8 overflow-hidden"
+							onClick={(e) => e.stopPropagation()}
+						>
 							<AnimatePresence mode="wait">
-								<motion.div 
+								<motion.div
 									key={selectedIndex}
-									initial={{ opacity: 0, scale: 0.95 }}
+									initial={{ opacity: 0, scale: 0.96 }}
 									animate={{ opacity: 1, scale: 1 }}
-									exit={{ opacity: 0, scale: 0.95 }}
-									transition={{ duration: 0.2, ease: "easeOut" }}
-									className="relative max-w-full max-h-full flex-1 flex items-center justify-center z-[9999]"
-									onClick={(e) => e.stopPropagation()} 
+									exit={{ opacity: 0, scale: 0.96 }}
+									transition={{ duration: 0.2 }}
+									className="relative max-w-full max-h-full flex items-center justify-center"
 								>
-									<img 
-										src={images[selectedIndex].image} 
-										alt={`Gallery Image ${selectedIndex + 1}`}
-										className="max-w-full max-h-[75vh] md:max-h-[85vh] object-contain rounded-lg md:rounded-xl shadow-2xl ring-1 ring-white/10"
+									<img
+										src={images[selectedIndex].image}
+										alt={`Memory ${selectedIndex + 1}`}
+										className="max-w-full max-h-[70vh] sm:max-h-[76vh] object-contain rounded-2xl shadow-2xl ring-1 ring-white/15"
 									/>
 								</motion.div>
 							</AnimatePresence>
 
-							{/* Mobile Navigation controls at bottom */}
-							<div className="absolute bottom-6 left-0 right-0 flex justify-center gap-6 md:hidden z-[10000]">
-								<button 
-									onClick={prevImage}
-									className="text-white/70 hover:text-white p-3 bg-[#1e293b]/60 border border-white/10 backdrop-blur-md rounded-full transition-all shadow-xl"
-								>
-									<ChevronLeft size={28} />
-								</button>
-								<button 
-									onClick={nextImage}
-									className="text-white/70 hover:text-white p-3 bg-[#1e293b]/60 border border-white/10 backdrop-blur-md rounded-full transition-all shadow-xl"
-								>
-									<ChevronRight size={28} />
-								</button>
-							</div>
+							{/* Navigation Controls: Previous / Next */}
+							{images.length > 1 && (
+								<>
+									<button
+										onClick={prevImage}
+										className="absolute left-3 sm:left-6 p-3 sm:p-4 rounded-full bg-black/50 hover:bg-[#c4eb80] text-white hover:text-slate-950 border border-white/15 backdrop-blur-md transition-all hover:scale-110 z-[10000] shadow-xl"
+										title="Previous Photo (Left Arrow)"
+									>
+										<ChevronLeft className="w-6 h-6 sm:w-7 sm:h-7" />
+									</button>
+									<button
+										onClick={nextImage}
+										className="absolute right-3 sm:right-6 p-3 sm:p-4 rounded-full bg-black/50 hover:bg-[#c4eb80] text-white hover:text-slate-950 border border-white/15 backdrop-blur-md transition-all hover:scale-110 z-[10000] shadow-xl"
+										title="Next Photo (Right Arrow)"
+									>
+										<ChevronRight className="w-6 h-6 sm:w-7 sm:h-7" />
+									</button>
+								</>
+							)}
+						</div>
 
-							{/* Desktop Navigation controls */}
-							<button 
-								onClick={prevImage}
-								className="hidden md:flex absolute left-4 lg:left-8 text-white/70 hover:text-white p-3 lg:p-4 bg-[#1e293b]/60 hover:bg-[#c4eb80] hover:text-[#0f172a] border border-white/10 hover:border-[#c4eb80] backdrop-blur-md rounded-full transition-all hover:scale-110 z-[10000] shadow-xl"
-							>
-								<ChevronLeft size={32} />
-							</button>
-							<button 
-								onClick={nextImage}
-								className="hidden md:flex absolute right-4 lg:right-8 text-white/70 hover:text-white p-3 lg:p-4 bg-[#1e293b]/60 hover:bg-[#c4eb80] hover:text-[#0f172a] border border-white/10 hover:border-[#c4eb80] backdrop-blur-md rounded-full transition-all hover:scale-110 z-[10000] shadow-xl"
-							>
-								<ChevronRight size={32} />
-							</button>
+						{/* Bottom Filmstrip Thumbnails */}
+						<div
+							className="p-4 bg-slate-950/80 backdrop-blur-md border-t border-white/10 z-[10000] flex flex-col items-center gap-2"
+							onClick={(e) => e.stopPropagation()}
+						>
+							{images.length > 1 && (
+								<div className="flex items-center gap-2 max-w-full overflow-x-auto no-scrollbar py-1 px-4">
+									{images.map((img: any, i: number) => (
+										<button
+											key={img.id || i}
+											onClick={() => setSelectedIndex(i)}
+											className={`relative w-14 h-11 rounded-lg overflow-hidden shrink-0 border-2 transition-all ${
+												selectedIndex === i
+													? "border-[#c4eb80] scale-105 shadow-md"
+													: "border-transparent opacity-50 hover:opacity-100"
+											}`}
+										>
+											<img
+												src={img.image}
+												alt={`Thumb ${i + 1}`}
+												className="w-full h-full object-cover"
+											/>
+										</button>
+									))}
+								</div>
+							)}
+
+							<div className="text-[11px] text-white/50 tracking-wide">
+								Use Left / Right arrow keys to navigate • Esc to exit
+							</div>
 						</div>
 					</motion.div>
 				)}
