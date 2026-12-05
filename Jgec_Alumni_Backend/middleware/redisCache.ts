@@ -3,8 +3,8 @@ import redisClient from "../utils/redis";
 
 export const cacheMiddleware = (durationInSeconds: number = 300) => {
     return async (req: Request, res: Response, next: NextFunction) => {
-        // Only cache GET requests
-        if (req.method !== "GET") {
+        // Only cache non-auth GET requests (auth endpoints like /public-key or /me must stay fresh)
+        if (req.method !== "GET" || req.originalUrl.includes("/auth/")) {
             return next();
         }
 

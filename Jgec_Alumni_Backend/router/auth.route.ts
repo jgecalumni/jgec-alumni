@@ -4,6 +4,7 @@ import {
 	adminlogout,
 	adminMe,
 	allMembers,
+	getPublicKey,
 	login,
 	loginMember,
 	logout,
@@ -52,6 +53,7 @@ router.route("/register").post(
 	]),
 	registerMember
 );
+router.route("/public-key").get(getPublicKey);
 router.route("/admin/login").post(login);
 router.route("/admin/me").get(adminMe);
 router.route("/me").get(adminMe);

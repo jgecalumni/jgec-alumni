@@ -6,6 +6,26 @@ import prisma from "../prisma";
 import { sendMail } from "../utils/mailer";
 import { WelcomeMail } from "../utils/mail-templates";
 import { deleteFromCloudinary, uploadOnCloudinary } from "../utils/cloudinary";
+import { decryptCredentials, getRsaPublicKey } from "../utils/rsa";
+
+function resolveCredentials(body: any): { email?: string; password?: string; invalidPayload?: boolean } {
+	if (typeof body?.payload === "string") {
+		try {
+			return decryptCredentials(body.payload);
+		} catch {
+			return { invalidPayload: true };
+		}
+	}
+	return { email: body?.email, password: body?.password };
+}
+
+export const getPublicKey = (_req: Request, res: Response) => {
+	res.setHeader("Cache-Control", "no-store");
+	res.status(200).json({
+		success: true,
+		publicKey: getRsaPublicKey(),
+	});
+};
 
 interface FileType {
 	fieldname: string;
@@ -191,7 +211,15 @@ export const registerMember = asyncHandler(
 );
 
 export const loginMember = asyncHandler(async (req: Request, res: Response) => {
-	const { email, password } = req.body;
+	const { email, password, invalidPayload } = resolveCredentials(req.body);
+	if (invalidPayload) {
+		res.status(400).json({
+			message: "Invalid or expired encrypted credentials. Please try again.",
+			error: true,
+			success: false,
+		});
+		return;
+	}
 	if (!(email && password)) {
 		res.status(400).json({
 			message: "All fields are required",
@@ -482,7 +510,13 @@ export const updateMemeber = asyncHandler(
 
 export const login = async (req: any, res: any) => {
 	try {
-		const { email, password } = req.body;
+		const { email, password, invalidPayload } = resolveCredentials(req.body);
+		if (invalidPayload) {
+			return res.status(400).json({
+				success: false,
+				message: "Invalid or expired encrypted credentials. Please try again.",
+			});
+		}
 		if (!email || !password) {
 			return res.status(400).json({ success: false, message: 'Email and password are required' });
 		}

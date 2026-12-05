@@ -11,6 +11,34 @@ const rawBaseQuery = fetchBaseQuery({
     credentials: "include",
 });
 
+async function encryptLoginCredentials(
+    publicKeyPem: string,
+    credentials: { email: string; password: string }
+): Promise<string> {
+    if (typeof window === "undefined" || !window.crypto?.subtle) {
+        throw new Error("Secure context (HTTPS or localhost) is required to encrypt login credentials.");
+    }
+    const pemBody = publicKeyPem
+        .replace(/-----BEGIN PUBLIC KEY-----/g, "")
+        .replace(/-----END PUBLIC KEY-----/g, "")
+        .replace(/\s+/g, "");
+    const binary = atob(pemBody);
+    const der = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const key = await window.crypto.subtle.importKey(
+        "spki",
+        der.buffer,
+        { name: "RSA-OAEP", hash: "SHA-256" },
+        false,
+        ["encrypt"]
+    );
+    const encoded = new TextEncoder().encode(JSON.stringify(credentials));
+    const encrypted = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, key, encoded);
+    const bytes = new Uint8Array(encrypted);
+    let out = "";
+    for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+    return btoa(out);
+}
+
 const baseQueryWithReauth: BaseQueryFn<
     string | FetchArgs,
     unknown,
@@ -49,12 +77,25 @@ export const baseApi = createApi({
     tagTypes: ["login", "logout", "Users"],
     endpoints: (builder) => ({
         login: builder.mutation<any, { email: string; password: string }>({
-            query: (data) => ({
-                url: "/auth/member/admin/login",
-                method: "POST",
-                body: data,
-                credentials: "include",
-            }),
+            async queryFn(credentials, _api, _extraOptions, fetchWithBQ) {
+                const keyRes = await fetchWithBQ({ url: "/auth/member/public-key", method: "GET" });
+                if (keyRes.error) return { error: keyRes.error };
+                const publicKey = (keyRes.data as any)?.publicKey;
+                if (!publicKey) {
+                    return { error: { status: "CUSTOM_ERROR", error: "Missing RSA public key", data: { message: "Missing RSA public key" } } };
+                }
+                try {
+                    const payload = await encryptLoginCredentials(publicKey, credentials);
+                    return fetchWithBQ({
+                        url: "/auth/member/admin/login",
+                        method: "POST",
+                        body: { payload },
+                        credentials: "include",
+                    });
+                } catch (err: any) {
+                    return { error: { status: "CUSTOM_ERROR", error: err.message, data: { message: err.message } } };
+                }
+            },
             invalidatesTags: ["login"],
         }),
         logout: builder.mutation<any, void>({
