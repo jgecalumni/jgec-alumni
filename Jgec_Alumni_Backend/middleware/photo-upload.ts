@@ -12,14 +12,15 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.svg'];
+    const allowedExts = ['.jpg', '.jpeg', '.png', '.webp', '.svg', '.gif', '.pdf'];
     const ext = path.extname(file.originalname).toLowerCase();
-    const isImageMime = file.mimetype.startsWith('image/');
+    const isAllowedMime =
+        file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf';
 
-    if (allowedExts.includes(ext) && isImageMime) {
+    if (allowedExts.includes(ext) && isAllowedMime) {
         cb(null, true);
     } else {
-        cb(new Error("Only image files (.jpg, .jpeg, .png, .webp, .svg) are allowed!"));
+        cb(new Error("Only image files (.jpg, .jpeg, .png, .webp, .svg, .gif) and PDF files (.pdf) are allowed!"));
     }
 };
 
