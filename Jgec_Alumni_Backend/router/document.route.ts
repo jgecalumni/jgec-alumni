@@ -7,21 +7,25 @@ import {
 	addauditReportDocs,
 	addGivingBackDocs,
 	addKanchenjungaDocs,
+	addRemembranceDocs,
 	addScholarshipDocs,
 	deleteAgmMomkDocs,
 	deleteauditReportkDocs,
 	deleteGivingBackDocs,
 	deleteKanchenjungaDocs,
+	deleteRemembranceDocs,
 	deleteScholarshipDocs,
 	getAllAgmMomDocs,
 	getAllauditReportDocs,
 	getAllGivingBackDocs,
 	getAllKanchenjungaDocs,
+	getAllRemembranceDocs,
 	getAllScholarshipDocs,
 	updateAgmMomDocs,
 	updateauditReportDocs,
 	updateGivingBackDocs,
 	updateKanchenjungaDocs,
+	updateRemembranceDocs,
 	updateScholarshipDocs,
 } from "../controller/document.controller";
 
@@ -669,5 +673,10 @@ router
 router
 	.route("/delete/AgmMomDocs/:id")
 	.delete(authentication, deleteAgmMomkDocs);
+
+router.route("/remembranceDocs").get(getAllRemembranceDocs);
+router.route("/add/remembranceDocs").post(authentication, upload.single("file"), addRemembranceDocs);
+router.route("/update/remembranceDocs/:id").patch(authentication, upload.single("file"), updateRemembranceDocs);
+router.route("/delete/remembranceDocs/:id").delete(authentication, deleteRemembranceDocs);
 
 export default router;

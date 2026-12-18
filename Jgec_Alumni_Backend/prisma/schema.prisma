@@ -158,6 +158,13 @@ model AgmMomDocuments {
   link_public_id String?
 }
 
+model RemembranceDocuments {
+  id             Int     @id @default(autoincrement())
+  title          String
+  link           String?
+  link_public_id String?
+}
+
 model AuditReport {
   id             Int     @id @default(autoincrement())
   title          String

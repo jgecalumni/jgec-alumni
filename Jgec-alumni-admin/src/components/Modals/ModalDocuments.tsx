@@ -16,6 +16,8 @@ import {
 	useUpdateAgmMomDocsMutation,
 	useUpdateauditReportDocsMutation,
 	useUpdateGivingBackDocsMutation,
+	useAddRemembranceDocsMutation,
+	useUpdateRemembranceDocsMutation,
 	useUpdateKanchenungaDocsMutation,
 	useUpdateScholDocsMutation,
 } from "@/store/feature/document-feature";
@@ -297,3 +299,12 @@ export const ModalDocumentsAgmMom: React.FC<IProps> = memo((props) => (
 	/>
 ));
 ModalDocumentsAgmMom.displayName = "ModalDocumentsAgmMom";
+
+export const ModalDocumentsRemembrance: React.FC<IProps> = memo((props) => (
+	<BaseDocumentModal
+		{...props}
+		useAddMutation={useAddRemembranceDocsMutation}
+		useUpdateMutation={useUpdateRemembranceDocsMutation}
+	/>
+));
+ModalDocumentsRemembrance.displayName = "ModalDocumentsRemembrance";

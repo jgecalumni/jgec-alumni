@@ -324,6 +324,7 @@ export default function Layout({
 		{ name: "Giving Back", path: "/documents/giving-back" },
 		{ name: "Audit Reports", path: "/documents/audit-report" },
 		{ name: "AGM Minutes", path: "/documents/agm-mom" },
+		{ name: "Remembrance", path: "/documents/remembrance" },
 	];
 
 	const getPageTitle = () => {

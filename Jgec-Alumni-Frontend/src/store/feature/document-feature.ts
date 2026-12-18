@@ -15,6 +15,7 @@ export const docsApi = baseApi
 			"getAllGivingBackDocs",
 			"getAllAuditReportDocs",
 			"getAllAgmMomDocs",
+			"getAllRemembranceDocs",
 		],
 	})
 	.injectEndpoints({
@@ -51,6 +52,18 @@ export const docsApi = baseApi
 				}),
 				providesTags: ["getAllAuditReportDocs"],
 			}),
+			getAllRemembranceDocs: builder.query<
+				IGetAllDocsRes & { page?: number; totalPages?: number; totalCount?: number },
+				{ page?: number; limit?: number; search?: string } | void
+			>({
+				query: (params) => ({
+					url: "/documents/remembranceDocs",
+					params: params || {},
+					method: "GET",
+					credentials: "include",
+				}),
+				providesTags: ["getAllRemembranceDocs"],
+			}),
 			getAllAgmMomDocs: builder.query<IGetAllDocsRes, any>({
 				query: () => ({
 					url: "/documents/AgmMomDocs",
@@ -67,5 +80,6 @@ export const {
 	useGetAllKanchenungaDocsQuery,
 	useGetAllGivingBackDocsQuery,
 	useGetAllAuditReportDocsQuery,
-	useGetAllAgmMomDocsQuery
+	useGetAllAgmMomDocsQuery,
+	useGetAllRemembranceDocsQuery
 } = docsApi;

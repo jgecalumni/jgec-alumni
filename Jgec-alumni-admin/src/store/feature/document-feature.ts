@@ -42,6 +42,10 @@ export const docsApi = baseApi
 			"addAgmMomDocs",
 			"deleteAgmMomDocs",
 			"updateAgmMomDocs",
+			"getAllRemembranceDocs",
+			"addRemembranceDocs",
+			"deleteRemembranceDocs",
+			"updateRemembranceDocs",
 		],
 	})
 	.injectEndpoints({
@@ -225,6 +229,30 @@ export const docsApi = baseApi
 				}),
 				invalidatesTags: ["deleteAgmMomDocs"],
 			}),
+			getAllRemembranceDocs: builder.query<
+				IGetAllDocsRes & { page?: number; totalPages?: number; totalCount?: number },
+				{ page?: number; limit?: number; search?: string } | void
+			>({
+				query: (params) => ({
+					url: "/documents/remembranceDocs",
+					params: params || {},
+					method: "GET",
+					credentials: "include",
+				}),
+				providesTags: ["getAllRemembranceDocs"],
+			}),
+			addRemembranceDocs: builder.mutation<IResponse, any>({
+				query: (formData) => ({ url: "/documents/add/remembranceDocs", method: "POST", body: formData, credentials: "include" }),
+				invalidatesTags: ["addRemembranceDocs"],
+			}),
+			updateRemembranceDocs: builder.mutation<IResponse, { formData: FormData; id: string }>({
+				query: ({ formData, id }) => ({ url: `/documents/update/remembranceDocs/${id}`, method: "PATCH", body: formData, credentials: "include" }),
+				invalidatesTags: ["updateRemembranceDocs"],
+			}),
+			deleteRemembranceDocs: builder.mutation<IResponse, string>({
+				query: (id) => ({ url: `/documents/delete/remembranceDocs/${id}`, method: "DELETE", credentials: "include" }),
+				invalidatesTags: ["deleteRemembranceDocs"],
+			}),
 			getAllAgmMomDocs: builder.query<IGetAllDocsRes, any>({
 				query: () => ({
 					url: "/documents/AgmMomDocs",
@@ -257,4 +285,8 @@ export const {
 	useAddAgmMomDocsMutation,
 	useDeleteAgmMomDocsMutation,
 	useUpdateAgmMomDocsMutation,
+	useGetAllRemembranceDocsQuery,
+	useAddRemembranceDocsMutation,
+	useDeleteRemembranceDocsMutation,
+	useUpdateRemembranceDocsMutation,
 } = docsApi;

@@ -70,6 +70,10 @@ const moreLinks = [
 		link: "/agm-mom",
 	},
 	{
+		name: "Remembrance",
+		link: "/remembrance",
+	},
+	{
 		name: "Bulletins",
 		link: "/alumni-bulleins",
 	},

@@ -8,13 +8,14 @@ cloudinary.config({
 	api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-export const uploadOnCloudinary = async (localFilePath: string) => {
+export const uploadOnCloudinary = async (localFilePath: string, folder?: string) => {
 	try {
 		if (!localFilePath) return null;
 
 		const response = await cloudinary.uploader.upload(localFilePath, {
 			resource_type: "image",
 			timeout: 10000, // 10 seconds
+			...(folder ? { folder } : {}),
 		});
 		//after upload image on cloudinary remove the image from public folder
 		fs.unlinkSync(localFilePath);
