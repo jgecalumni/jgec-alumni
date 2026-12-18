@@ -4,7 +4,11 @@ import { useGetGoverningBodyQuery } from "@/store/feature/governing-body-feature
 import Image from "next/image";
 import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 import { format } from "date-fns";
+
+gsap.registerPlugin(ScrollTrigger);
 
 import { FaChevronCircleRight } from "react-icons/fa";
 import { FaCircleChevronRight } from "react-icons/fa6";
@@ -264,8 +268,31 @@ const GoverningBody = () => {
 		);
 	}, [governingBodyData]);
 
+	const sectionRef = useRef<HTMLElement>(null);
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const [isHovered, setIsHovered] = useState(false);
+
+	useEffect(() => {
+		if (!sectionRef.current) return;
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+		const ctx = gsap.context(() => {
+			gsap.from(".gov-card", {
+				y: 18,
+				opacity: 0,
+				duration: 0.45,
+				stagger: 0.04,
+				ease: "power3.out",
+				scrollTrigger: {
+					trigger: ".gov-grid",
+					start: "top 85%",
+					once: true,
+				},
+			});
+		}, sectionRef);
+
+		return () => ctx.revert();
+	}, [displayMembers.length]);
 
 	useEffect(() => {
 		let animationFrameId: number;
@@ -290,18 +317,18 @@ const GoverningBody = () => {
 	}, [isHovered]);
 
 	return (
-		<section className="w-full px-4 md:px-10 py-8 md:py-16 bg-white">
+		<section ref={sectionRef} className="w-full px-4 md:px-10 py-8 md:py-16 bg-white">
 			<div className="w-full max-w-screen-xl mx-auto flex flex-col lg:flex-row gap-6 justify-center">
 				{/* Governing Body Section */}
-				<div className="w-full lg:w-2/3 bg-[#c4eb80] h-full shadow-sm rounded-md overflow-hidden border border-neutral-200">
+				<div className="w-full lg:w-2/3 bg-[#c4eb80] h-full rounded-2xl overflow-hidden border border-neutral-200">
 					<h1 className="text-lg md:text-xl bg-[#91c837] text-neutral-950 p-3 font-semibold border-b border-neutral-300">
 						Governing Body
 					</h1>
-					<div className="grid text-center text-neutral-950 lg:grid-cols-3 grid-cols-2 w-full h-full">
+					<div className="gov-grid grid text-center text-neutral-950 lg:grid-cols-3 grid-cols-2 w-full h-full">
 						{displayMembers.map((item, index) => (
 							<div
 								key={index}
-								className="border-r border-b flex flex-col items-center justify-start w-full border-[#91c837]/30 h-auto md:h-72 max-md:py-4 max-md:px-2 p-4">
+								className="gov-card border-r border-b flex flex-col items-center justify-start w-full border-[#91c837]/30 h-auto md:h-72 max-md:py-4 max-md:px-2 p-4">
 								<h1 className="lg:text-[17px] text-base font-semibold mb-4 text-green-900">
 									{item.post}
 								</h1>

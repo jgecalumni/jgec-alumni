@@ -6,7 +6,6 @@ import {
 	Download,
 	ExternalLink,
 	Search,
-	HeartHandshake,
 	X,
 	ChevronLeft,
 	ChevronRight,
@@ -35,7 +34,6 @@ const Remembrance = () => {
 	const totalPages = data?.totalPages || 1;
 	const totalCount = data?.totalCount ?? filteredDocs.length;
 
-	// Auto-select the first available PDF so it is immediately visible on load
 	useEffect(() => {
 		if (!selectedDoc && filteredDocs.length > 0) {
 			setSelectedDoc(filteredDocs[0]);
@@ -67,65 +65,92 @@ const Remembrance = () => {
 	};
 
 	return (
-		<div className="min-h-screen bg-[#f8fafc] text-slate-800 pb-20">
+		<div className="min-h-screen bg-[#edf1f4] text-neutral-900 pb-20 selection:bg-primary/15 selection:text-neutral-900">
 			<SectionHeader
 				highlightTitle="In"
 				normalTitle="Remembrance"
 				description="Honoring the lives, contributions, and enduring legacy of our departed alumni, faculty, and mentors."
 			/>
 
-			{/* Main Content: Search + Sidebar List + Visible Embedded PDF Viewer */}
-			<main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
-				<div className="max-w-md relative">
-					<Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-					<input
-						type="text"
-						value={searchQuery}
-						onChange={(e) => {
-							setSearchQuery(e.target.value);
-							setPage(1);
-						}}
-						placeholder="Search remembrance tributes..."
-						className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-sm"
-					/>
-					{searchQuery && (
-						<button
-							type="button"
-							onClick={() => {
-								setSearchQuery("");
+			<main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-6">
+				{/* Toolbar */}
+				<div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#e5e2dc]">
+					<h2 className="text-2xl font-bold tracking-[-0.02em] text-[#171e2b]">
+						Tributes &amp; Publications{" "}
+						<span className="text-base font-medium text-[#5c6473] tabular-nums">
+							({totalCount})
+						</span>
+					</h2>
+
+					<div className="w-full sm:w-80 relative">
+						<Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b7280] pointer-events-none" />
+						<input
+							type="text"
+							value={searchQuery}
+							onChange={(e) => {
+								setSearchQuery(e.target.value);
 								setPage(1);
 							}}
-							aria-label="Clear search"
-							className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-						>
-							<X className="w-4 h-4" />
-						</button>
-					)}
+							placeholder="Search tributes by name..."
+							aria-label="Search remembrance tributes"
+							className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white border border-[#dedad2] text-[#171e2b] placeholder-[#6b7280] text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#516bb7] focus-visible:border-[#516bb7] transition-colors"
+						/>
+						{searchQuery && (
+							<button
+								type="button"
+								onClick={() => {
+									setSearchQuery("");
+									setPage(1);
+								}}
+								aria-label="Clear search"
+								className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6b7280] hover:text-[#171e2b] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#516bb7] rounded"
+							>
+								<X className="w-4 h-4" />
+							</button>
+						)}
+					</div>
 				</div>
+
 				{filteredDocs.length === 0 ? (
-					<div className="bg-white rounded-3xl border border-slate-200 p-12 text-center shadow-sm max-w-lg mx-auto">
-						<div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
-							<FileText className="w-7 h-7" />
+					<div className="bg-white rounded-2xl border border-[#e5e2dc] p-14 text-center max-w-lg mx-auto">
+						<div className="w-12 h-12 rounded-xl bg-[#f3f1ec] text-[#5c6473] flex items-center justify-center mx-auto mb-3">
+							<FileText className="w-6 h-6" />
 						</div>
-						<h2 className="text-lg font-bold text-slate-900">
+						<h3 className="text-lg font-bold text-[#171e2b]">
 							No Remembrance Documents Found
-						</h2>
-						<p className="text-sm text-slate-500 mt-1">
+						</h3>
+						<p className="text-sm text-[#5c6473] mt-1.5">
 							{searchQuery
-								? "Try a different search term."
+								? "No tributes match your search. Clear the filter to view all archived PDFs."
 								: "Remembrance PDFs will appear here once published."}
 						</p>
+						{searchQuery && (
+							<button
+								type="button"
+								onClick={() => {
+									setSearchQuery("");
+									setPage(1);
+								}}
+								className="mt-4 px-4 py-2 rounded-full bg-[#171e2b] text-white text-xs font-semibold hover:bg-[#263044] transition-colors"
+							>
+								Clear search
+							</button>
+						)}
 					</div>
 				) : (
 					<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-						{/* Document Selector List */}
-						<aside className="lg:col-span-4 space-y-3">
-							<div className="flex items-center justify-between px-1">
-								<h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
-									Tributes ({totalCount})
-								</h2>
+						{/* Tribute Index */}
+						<aside className="lg:col-span-4 bg-white rounded-2xl border border-[#e5e2dc] overflow-hidden">
+							<div className="px-4 py-3 border-b border-[#efece6] bg-[#faf9f6] flex items-center justify-between">
+								<span className="text-xs font-semibold text-[#5c6473]">
+									Select a tribute to read
+								</span>
+								<span className="text-xs text-[#6b7280] tabular-nums">
+									{filteredDocs.length} shown
+								</span>
 							</div>
-							<div className="space-y-2.5 max-h-[70vh] overflow-y-auto pr-1">
+
+							<div className="p-2 space-y-1.5 max-h-[68vh] overflow-y-auto">
 								{filteredDocs.map((doc) => {
 									const isActive = selectedDoc?.id === doc.id;
 									return (
@@ -133,28 +158,28 @@ const Remembrance = () => {
 											key={doc.id}
 											type="button"
 											onClick={() => setSelectedDoc(doc)}
-											className={`w-full text-left p-4 rounded-2xl border transition-all flex items-start gap-3 ${
+											className={`w-full text-left px-3.5 py-3 rounded-xl border transition-colors flex items-start gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
 												isActive
-													? "bg-slate-900 text-white border-slate-900 shadow-md"
-													: "bg-white text-slate-800 border-slate-200 hover:border-slate-300 hover:shadow-sm"
+													? "bg-primary text-white border-primary"
+													: "bg-white text-neutral-900 border-transparent hover:bg-neutral-50"
 											}`}
 										>
-											<div
-												className={`p-2 rounded-xl shrink-0 ${
+											<span
+												className={`p-2 rounded-lg shrink-0 ${
 													isActive
-														? "bg-[#c4eb80]/20 text-[#c4eb80]"
-														: "bg-slate-100 text-slate-600"
+														? "bg-white/20 text-[#c4eb80]"
+														: "bg-primary/10 text-primary"
 												}`}
 											>
-												<FileText className="w-5 h-5" />
-											</div>
+												<FileText className="w-4 h-4" />
+											</span>
 											<div className="min-w-0 flex-1">
 												<p className="font-semibold text-sm leading-snug line-clamp-2">
 													{doc.title}
 												</p>
 												<span
 													className={`text-xs mt-1 inline-block ${
-														isActive ? "text-slate-300" : "text-slate-400"
+														isActive ? "text-[#cbd5e1]" : "text-[#6b7280]"
 													}`}
 												>
 													PDF Document
@@ -164,17 +189,19 @@ const Remembrance = () => {
 									);
 								})}
 							</div>
+
 							{totalPages > 1 && (
-								<div className="flex items-center justify-between pt-2 text-xs text-slate-500">
-									<span>
-										Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+								<div className="px-4 py-3 border-t border-[#efece6] bg-[#faf9f6] flex items-center justify-between text-xs text-[#5c6473]">
+									<span className="tabular-nums">
+										Page <strong className="text-[#171e2b]">{page}</strong> of{" "}
+										<strong className="text-[#171e2b]">{totalPages}</strong>
 									</span>
 									<div className="flex items-center gap-1.5">
 										<button
 											type="button"
 											disabled={page <= 1}
 											onClick={() => setPage(Math.max(1, page - 1))}
-											className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+											className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#dedad2] bg-white text-[#171e2b] hover:bg-[#f3f1ec] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
 										>
 											<ChevronLeft className="w-3.5 h-3.5" />
 											<span>Prev</span>
@@ -183,7 +210,7 @@ const Remembrance = () => {
 											type="button"
 											disabled={page >= totalPages}
 											onClick={() => setPage(page + 1)}
-											className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+											className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#dedad2] bg-white text-[#171e2b] hover:bg-[#f3f1ec] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
 										>
 											<span>Next</span>
 											<ChevronRight className="w-3.5 h-3.5" />
@@ -193,13 +220,16 @@ const Remembrance = () => {
 							)}
 						</aside>
 
-						{/* Visible Embedded PDF Viewer */}
-						<section className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+						{/* Embedded PDF Reader */}
+						<section className="lg:col-span-8 bg-white rounded-2xl border border-[#e5e2dc] overflow-hidden">
 							{selectedDoc && (
 								<>
-									<div className="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
-										<div className="min-w-0">
-											<h3 className="font-bold text-slate-900 text-base truncate">
+									<div className="px-5 py-4 border-b border-[#efece6] bg-white flex flex-wrap items-center justify-between gap-3">
+										<div className="min-w-0 flex items-center gap-2.5">
+											<div className="p-2 rounded-lg bg-[#516bb7]/10 text-[#516bb7] shrink-0">
+												<FileText className="w-4 h-4" />
+											</div>
+											<h3 className="font-bold text-[#171e2b] text-base truncate">
 												{selectedDoc.title}
 											</h3>
 										</div>
@@ -208,7 +238,7 @@ const Remembrance = () => {
 												href={selectedDoc.link}
 												target="_blank"
 												rel="noopener noreferrer"
-												className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors"
+												className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#dedad2] bg-white hover:bg-[#f5f3ee] text-xs font-semibold text-[#171e2b] transition-colors"
 											>
 												<ExternalLink className="w-3.5 h-3.5" />
 												<span>Open</span>
@@ -218,7 +248,7 @@ const Remembrance = () => {
 												onClick={() =>
 													handleDownload(selectedDoc.link, selectedDoc.title)
 												}
-												className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white transition-colors"
+												className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary hover:bg-primary/90 text-xs font-semibold text-white transition-colors"
 											>
 												<Download className="w-3.5 h-3.5 text-[#c4eb80]" />
 												<span>Download PDF</span>
@@ -226,7 +256,7 @@ const Remembrance = () => {
 										</div>
 									</div>
 
-									<div className="w-full h-[75vh] bg-slate-100">
+									<div className="w-full h-[78vh] bg-[#f3f1ec]">
 										<iframe
 											key={selectedDoc.id}
 											src={`${selectedDoc.link}#toolbar=1&navpanes=0`}

@@ -29,6 +29,7 @@
     "formik": "^2.4.9",
     "framer-motion": "^12.43.0",
     "googleapis": "^173.0.0",
+    "gsap": "^3.15.1",
     "js-cookie": "^3.0.8",
     "jwt-decode": "^4.0.0",
     "lucide-react": "^1.28.0",
