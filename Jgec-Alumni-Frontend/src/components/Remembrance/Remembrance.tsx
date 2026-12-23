@@ -1,274 +1,208 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
-import {
-	FileText,
-	Download,
-	ExternalLink,
-	Search,
-	X,
-	ChevronLeft,
-	ChevronRight,
-} from "lucide-react";
-import { useGetAllRemembranceDocsQuery } from "@/store/feature/document-feature";
-import Loading from "@/app/Loader";
-import SectionHeader from "../section-header";
-
-interface RemembranceDoc {
-	id: number;
-	title: string;
-	link: string;
-}
+import React, { useMemo } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { Calendar, GraduationCap, Heart, Quote, ArrowRight } from "lucide-react";
+import { FEATURED_TRIBUTES } from "./tributes";
 
 const Remembrance = () => {
-	const [searchQuery, setSearchQuery] = useState("");
-	const [page, setPage] = useState(1);
-	const [selectedDoc, setSelectedDoc] = useState<RemembranceDoc | null>(null);
-	const { data, isLoading } = useGetAllRemembranceDocsQuery({
-		page,
-		limit: 10,
-		search: searchQuery,
-	});
+	const sortedTributes = useMemo(
+		() =>
+			[...FEATURED_TRIBUTES].sort(
+				(a, b) =>
+					new Date(b.departedDate).getTime() - new Date(a.departedDate).getTime()
+			),
+		[]
+	);
 
-	const filteredDocs: RemembranceDoc[] = useMemo(() => data?.response || [], [data]);
-	const totalPages = data?.totalPages || 1;
-	const totalCount = data?.totalCount ?? filteredDocs.length;
-
-	useEffect(() => {
-		if (!selectedDoc && filteredDocs.length > 0) {
-			setSelectedDoc(filteredDocs[0]);
-		} else if (
-			selectedDoc &&
-			filteredDocs.length > 0 &&
-			!filteredDocs.some((d) => d.id === selectedDoc.id)
-		) {
-			setSelectedDoc(filteredDocs[0]);
-		}
-	}, [filteredDocs, selectedDoc]);
-
-	if (isLoading) return <Loading />;
-
-	const handleDownload = async (url: string, filename: string) => {
-		try {
-			const response = await fetch(url);
-			const blob = await response.blob();
-			const link = document.createElement("a");
-			link.href = URL.createObjectURL(blob);
-			link.download = `${filename || "remembrance"}.pdf`;
-			document.body.appendChild(link);
-			link.click();
-			document.body.removeChild(link);
-			URL.revokeObjectURL(link.href);
-		} catch (err) {
-			console.error("Download failed:", err);
-		}
-	};
+	const [latestTribute, ...otherTributes] = sortedTributes;
 
 	return (
-		<div className="min-h-screen bg-[#edf1f4] text-neutral-900 pb-20 selection:bg-primary/15 selection:text-neutral-900">
-			<SectionHeader
-				highlightTitle="In"
-				normalTitle="Remembrance"
-				description="Honoring the lives, contributions, and enduring legacy of our departed alumni, faculty, and mentors."
+		<div className="min-h-screen bg-[#edf1f4] text-neutral-900 pt-[6.5rem] lg:pt-[8.5rem] pb-20 px-4 sm:px-6 lg:px-8 relative overflow-x-clip">
+			{/* Soft site-aligned ambient glow */}
+			<div
+				aria-hidden="true"
+				className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 w-[38rem] h-[18rem] rounded-full bg-primary/10 blur-3xl"
 			/>
 
-			<main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-6">
-				{/* Toolbar */}
-				<div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#e5e2dc]">
-					<h2 className="text-2xl font-bold tracking-[-0.02em] text-[#171e2b]">
-						Tributes &amp; Publications{" "}
-						<span className="text-base font-medium text-[#5c6473] tabular-nums">
-							({totalCount})
-						</span>
-					</h2>
-
-					<div className="w-full sm:w-80 relative">
-						<Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b7280] pointer-events-none" />
-						<input
-							type="text"
-							value={searchQuery}
-							onChange={(e) => {
-								setSearchQuery(e.target.value);
-								setPage(1);
-							}}
-							placeholder="Search tributes by name..."
-							aria-label="Search remembrance tributes"
-							className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-white border border-[#dedad2] text-[#171e2b] placeholder-[#6b7280] text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#516bb7] focus-visible:border-[#516bb7] transition-colors"
+			<main className="relative max-w-6xl mx-auto space-y-12">
+				{/* Tribute Masthead */}
+				<header className="text-center max-w-2xl mx-auto space-y-4">
+					<div className="flex justify-center">
+						<Image
+							src="/Logo.webp"
+							alt="JGEC Alumni Association"
+							width={64}
+							height={64}
+							className="w-14 h-14 object-contain"
+							priority
 						/>
-						{searchQuery && (
-							<button
-								type="button"
-								onClick={() => {
-									setSearchQuery("");
-									setPage(1);
-								}}
-								aria-label="Clear search"
-								className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6b7280] hover:text-[#171e2b] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#516bb7] rounded"
-							>
-								<X className="w-4 h-4" />
-							</button>
-						)}
 					</div>
-				</div>
 
-				{filteredDocs.length === 0 ? (
-					<div className="bg-white rounded-2xl border border-[#e5e2dc] p-14 text-center max-w-lg mx-auto">
-						<div className="w-12 h-12 rounded-xl bg-[#f3f1ec] text-[#5c6473] flex items-center justify-center mx-auto mb-3">
-							<FileText className="w-6 h-6" />
+					<p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+						The JGEC Alumni Association
+					</p>
+
+					<h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold italic text-neutral-900 tracking-[-0.02em]">
+						In Remembrance
+					</h1>
+
+					<div className="flex items-center justify-center gap-3">
+						<span className="h-px w-16 bg-gradient-to-r from-transparent to-primary/50" />
+						<Heart className="w-4 h-4 text-primary fill-primary/15" />
+						<span className="h-px w-16 bg-gradient-to-l from-transparent to-primary/50" />
+					</div>
+
+					<p className="text-sm sm:text-base text-neutral-600 italic leading-relaxed">
+						Honoring the lives, contributions, and enduring legacy of our departed
+						alumni, faculty, and mentors.
+					</p>
+				</header>
+
+				{/* Latest Tribute Spotlight */}
+				{latestTribute && (
+					<Link
+						href={`/remembrance/${latestTribute.id}`}
+						className="group relative bg-white rounded-2xl border border-neutral-200 hover:border-primary/40 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden grid grid-cols-1 md:grid-cols-12"
+					>
+						<span
+							aria-hidden="true"
+							className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary/80 via-[#c4eb80] to-primary/80"
+						/>
+
+						<div className="md:col-span-5 bg-neutral-50 p-5 sm:p-7 flex items-center justify-center border-b md:border-b-0 md:border-r border-neutral-200">
+							<div className="p-2 bg-white border border-neutral-200 rounded-xl shadow-sm w-full max-w-xs">
+								<Image
+									src={latestTribute.image}
+									alt={`In Remembrance of ${latestTribute.name}`}
+									width={480}
+									height={640}
+									className="w-full h-auto max-h-[380px] rounded-lg object-contain"
+									priority
+								/>
+							</div>
 						</div>
-						<h3 className="text-lg font-bold text-[#171e2b]">
-							No Remembrance Documents Found
-						</h3>
-						<p className="text-sm text-[#5c6473] mt-1.5">
-							{searchQuery
-								? "No tributes match your search. Clear the filter to view all archived PDFs."
-								: "Remembrance PDFs will appear here once published."}
-						</p>
-						{searchQuery && (
-							<button
-								type="button"
-								onClick={() => {
-									setSearchQuery("");
-									setPage(1);
-								}}
-								className="mt-4 px-4 py-2 rounded-full bg-[#171e2b] text-white text-xs font-semibold hover:bg-[#263044] transition-colors"
-							>
-								Clear search
-							</button>
-						)}
-					</div>
-				) : (
-					<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-						{/* Tribute Index */}
-						<aside className="lg:col-span-4 bg-white rounded-2xl border border-[#e5e2dc] overflow-hidden">
-							<div className="px-4 py-3 border-b border-[#efece6] bg-[#faf9f6] flex items-center justify-between">
-								<span className="text-xs font-semibold text-[#5c6473]">
-									Select a tribute to read
-								</span>
-								<span className="text-xs text-[#6b7280] tabular-nums">
-									{filteredDocs.length} shown
-								</span>
-							</div>
 
-							<div className="p-2 space-y-1.5 max-h-[68vh] overflow-y-auto">
-								{filteredDocs.map((doc) => {
-									const isActive = selectedDoc?.id === doc.id;
-									return (
-										<button
-											key={doc.id}
-											type="button"
-											onClick={() => setSelectedDoc(doc)}
-											className={`w-full text-left px-3.5 py-3 rounded-xl border transition-colors flex items-start gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-												isActive
-													? "bg-primary text-white border-primary"
-													: "bg-white text-neutral-900 border-transparent hover:bg-neutral-50"
-											}`}
-										>
-											<span
-												className={`p-2 rounded-lg shrink-0 ${
-													isActive
-														? "bg-white/20 text-[#c4eb80]"
-														: "bg-primary/10 text-primary"
-												}`}
-											>
-												<FileText className="w-4 h-4" />
-											</span>
-											<div className="min-w-0 flex-1">
-												<p className="font-semibold text-sm leading-snug line-clamp-2">
-													{doc.title}
-												</p>
-												<span
-													className={`text-xs mt-1 inline-block ${
-														isActive ? "text-[#cbd5e1]" : "text-[#6b7280]"
-													}`}
-												>
-													PDF Document
-												</span>
-											</div>
-										</button>
-									);
-								})}
-							</div>
-
-							{totalPages > 1 && (
-								<div className="px-4 py-3 border-t border-[#efece6] bg-[#faf9f6] flex items-center justify-between text-xs text-[#5c6473]">
-									<span className="tabular-nums">
-										Page <strong className="text-[#171e2b]">{page}</strong> of{" "}
-										<strong className="text-[#171e2b]">{totalPages}</strong>
+						<div className="md:col-span-7 p-6 sm:p-10 flex flex-col justify-center space-y-5">
+							<div className="space-y-2">
+								<span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-semibold uppercase tracking-wider">
+									<Heart className="w-3 h-3" />
+									Latest Tribute
+								</span>
+								<h2 className="font-serif text-3xl sm:text-4xl font-bold text-neutral-900 group-hover:text-primary transition-colors">
+									{latestTribute.name}
+								</h2>
+								<div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-neutral-600 font-medium">
+									<span className="inline-flex items-center gap-1.5">
+										<GraduationCap className="w-4 h-4 text-primary shrink-0" />
+										{latestTribute.department}
 									</span>
-									<div className="flex items-center gap-1.5">
-										<button
-											type="button"
-											disabled={page <= 1}
-											onClick={() => setPage(Math.max(1, page - 1))}
-											className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#dedad2] bg-white text-[#171e2b] hover:bg-[#f3f1ec] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-										>
-											<ChevronLeft className="w-3.5 h-3.5" />
-											<span>Prev</span>
-										</button>
-										<button
-											type="button"
-											disabled={page >= totalPages}
-											onClick={() => setPage(page + 1)}
-											className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#dedad2] bg-white text-[#171e2b] hover:bg-[#f3f1ec] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-										>
-											<span>Next</span>
-											<ChevronRight className="w-3.5 h-3.5" />
-										</button>
-									</div>
+									<span className="inline-flex items-center gap-1.5 tabular-nums">
+										<Calendar className="w-4 h-4 text-primary shrink-0" />
+										Departed: {latestTribute.departedDate}
+									</span>
 								</div>
-							)}
-						</aside>
+							</div>
 
-						{/* Embedded PDF Reader */}
-						<section className="lg:col-span-8 bg-white rounded-2xl border border-[#e5e2dc] overflow-hidden">
-							{selectedDoc && (
-								<>
-									<div className="px-5 py-4 border-b border-[#efece6] bg-white flex flex-wrap items-center justify-between gap-3">
-										<div className="min-w-0 flex items-center gap-2.5">
-											<div className="p-2 rounded-lg bg-[#516bb7]/10 text-[#516bb7] shrink-0">
-												<FileText className="w-4 h-4" />
-											</div>
-											<h3 className="font-bold text-[#171e2b] text-base truncate">
-												{selectedDoc.title}
-											</h3>
-										</div>
-										<div className="flex items-center gap-2">
-											<a
-												href={selectedDoc.link}
-												target="_blank"
-												rel="noopener noreferrer"
-												className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#dedad2] bg-white hover:bg-[#f5f3ee] text-xs font-semibold text-[#171e2b] transition-colors"
-											>
-												<ExternalLink className="w-3.5 h-3.5" />
-												<span>Open</span>
-											</a>
-											<button
-												type="button"
-												onClick={() =>
-													handleDownload(selectedDoc.link, selectedDoc.title)
-												}
-												className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary hover:bg-primary/90 text-xs font-semibold text-white transition-colors"
-											>
-												<Download className="w-3.5 h-3.5 text-[#c4eb80]" />
-												<span>Download PDF</span>
-											</button>
-										</div>
-									</div>
+							<p className="text-[15px] sm:text-base text-neutral-700 leading-relaxed max-w-[60ch]">
+								{latestTribute.message}
+							</p>
 
-									<div className="w-full h-[78vh] bg-[#f3f1ec]">
-										<iframe
-											key={selectedDoc.id}
-											src={`${selectedDoc.link}#toolbar=1&navpanes=0`}
-											title={selectedDoc.title}
-											className="w-full h-full border-0"
-										/>
-									</div>
-								</>
-							)}
-						</section>
-					</div>
+							<div className="pt-4 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-3">
+								<p className="text-sm font-semibold italic text-primary">
+									{latestTribute.closing}
+								</p>
+								<span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-semibold tabular-nums group-hover:bg-primary group-hover:text-white transition-colors">
+									<span>
+										Read More
+										{latestTribute.memories.length > 0
+											? ` (${latestTribute.memories.length})`
+											: ""}
+									</span>
+									<ArrowRight className="w-3.5 h-3.5" />
+								</span>
+							</div>
+						</div>
+					</Link>
 				)}
+
+				{/* Past Tributes Grid */}
+				{otherTributes.length > 0 && (
+					<section className="space-y-6">
+						<div className="flex items-center gap-4">
+							<h2 className="font-serif text-2xl font-bold text-neutral-900">
+								Past Tributes
+							</h2>
+							<span className="h-px flex-1 bg-neutral-300" />
+						</div>
+
+						<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+							{otherTributes.map((tribute) => (
+								<Link
+									key={tribute.id}
+									href={`/remembrance/${tribute.id}`}
+									className="group relative bg-white rounded-2xl border border-neutral-200 hover:border-primary/40 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col"
+								>
+									<div className="bg-neutral-50 p-4 flex items-center justify-center border-b border-neutral-200">
+										<div className="p-1.5 bg-white border border-neutral-200 rounded-xl w-full">
+											<Image
+												src={tribute.image}
+												alt={`In Remembrance of ${tribute.name}`}
+												width={420}
+												height={560}
+												className="w-full h-64 rounded-lg object-contain"
+											/>
+										</div>
+									</div>
+
+									<div className="p-5 flex flex-col flex-1 gap-3">
+										<div className="space-y-1">
+											<h3 className="font-serif text-xl font-bold text-neutral-900 group-hover:text-primary transition-colors">
+												{tribute.name}
+											</h3>
+											<p className="text-xs text-neutral-600 font-medium">
+												{tribute.department}
+											</p>
+											<p className="text-xs text-primary font-medium tabular-nums">
+												Departed: {tribute.departedDate}
+											</p>
+										</div>
+
+										<p className="text-sm text-neutral-700 leading-relaxed line-clamp-3">
+											{tribute.message}
+										</p>
+
+										<div className="mt-auto pt-3 border-t border-neutral-100 flex items-center justify-between gap-2 text-xs">
+											<span className="italic font-semibold text-primary truncate">
+												{tribute.closing}
+											</span>
+											<span className="shrink-0 text-primary font-semibold inline-flex items-center gap-1">
+												<span>Read</span>
+												<ArrowRight className="w-3 h-3" />
+											</span>
+										</div>
+									</div>
+								</Link>
+							))}
+						</div>
+					</section>
+				)}
+
+				{/* Closing Memorial Quote */}
+				<footer className="max-w-2xl mx-auto text-center pt-6 space-y-3">
+					<div className="flex items-center justify-center gap-3">
+						<span className="h-px w-14 bg-gradient-to-r from-transparent to-primary/50" />
+						<Quote className="w-4 h-4 text-primary" />
+						<span className="h-px w-14 bg-gradient-to-l from-transparent to-primary/50" />
+					</div>
+					<p className="font-serif text-lg italic text-neutral-700">
+						&ldquo;To live in hearts we leave behind is not to die.&rdquo;
+					</p>
+					<p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
+						The JGEC Alumni Association
+					</p>
+				</footer>
 			</main>
 		</div>
 	);
